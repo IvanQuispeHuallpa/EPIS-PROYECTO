@@ -1,0 +1,23 @@
+@startuml EPIS_Context
+!include <C4/C4_Context>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Context - Sistema EPIS
+
+Person(usuario, "Usuario", "Alumno, Docente, Tutor o Administrador que accede via navegador")
+Person(admin, "Administrador", "Gestiona usuarios desde la app de escritorio")
+
+System(epis, "EPIS System", "Sistema de gestion academica: Tutoria, SISTA, RSU, Objetos Perdidos")
+
+System_Ext(bd, "MySQL Database", "Almacena datos academicos, usuarios, objetos perdidos")
+System_Ext(email, "Servidor SMTP", "Envio de alertas de inasistencia")
+
+Rel(usuario, epis, "Accede via HTTP (navegador)", "HTTP/Thymeleaf")
+Rel(admin, epis, "Gestiona usuarios via API HTTPS", "HTTPS/JSON")
+Rel(epis, bd, "JDBC", "3306/tcp")
+Rel(epis, email, "SMTP", "587/tcp")
+
+SHOW_LEGEND()
+@enduml

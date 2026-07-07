@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutoria - EPIS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .badge-riesgo-critico {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid #fca5a5;
+        }
+        .badge-riesgo-alto {
+            background: #ffedd5;
+            color: #c2410c;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid #fed7aa;
+        }
+        .badge-riesgo-medio {
+            background: #fef3c7;
+            color: #b45309;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid #fde68a;
+        }
+        .badge-abierto {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-cerrado {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-alerta-grave {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .rsu-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .rsu-modal.open {
+            display: flex;
+        }
+        .rsu-modal-content {
+            background: var(--upt-white);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            width: 90%;
+            max-width: 500px;
+            padding: 20px;
+            position: relative;
+        }
+        .rsu-modal-content h3 {
+            margin-top: 0;
+            color: var(--module-primary);
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 10px;
+        }
+        .rsu-modal-close {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--muted);
+            font-weight: bold;
+        }
+
+        /* Custom Inner Tabs for Tutor Accordions */
+        .inner-tabs-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+        .inner-tabs-nav {
+            display: flex;
+            border-bottom: 2px solid var(--line);
+            margin-bottom: 20px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .inner-tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 16px;
+            cursor: pointer;
+            border-radius: 0;
+            transition: var(--transition);
+        }
+        .inner-tab-btn:hover {
+            color: var(--module-primary);
+            background: rgba(10, 31, 68, 0.04);
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .inner-tab-btn.active {
+            color: var(--module-primary);
+            border-bottom-color: var(--module-primary);
+        }
+        .inner-tab-pane {
+            display: none;
+            animation: fadeUp 0.22s ease both;
+        }
+        .inner-tab-pane.active {
+            display: block;
+        }
+
+        /* Collapsible Manual Form */
+        .collapsible-trigger-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--upt-light);
+            border: 1px solid var(--line);
+            color: var(--upt-secondary);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 15px;
+        }
+        .collapsible-trigger-btn:hover {
+            background: var(--line);
+            color: var(--upt-primary);
+        }
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .collapsible-content.open {
+            max-height: 800px; /* plenty of room */
+        }
+
+        /* Grade highlighting */
+        .grade-approved {
+            color: var(--upt-success) !important;
+            font-weight: bold;
+        }
+        .grade-disapproved {
+            color: var(--upt-danger) !important;
+            font-weight: bold;
+        }
+
+        /* Justification state trackers */
+        .state-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: bold;
+            display: inline-block;
+        }
+        .state-pending {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+        .state-approved {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+        .state-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        /* SPA Subviews Styling */
+        .tutoria-section {
+            animation: fadeUp 0.3s ease both;
+        }
+        .tutoria-section:not(.active) {
+            display: none !important;
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .tutoria-breadcrumb-container {
+            margin-bottom: 20px;
+            animation: fadeUp 0.3s ease both;
+        }
+        .tutoria-breadcrumb-link {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: var(--transition);
+            background: rgba(10, 31, 68, 0.04);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+        }
+        .tutoria-breadcrumb-link:hover {
+            color: var(--upt-gold) !important;
+            text-decoration: none;
+            transform: translateX(-4px);
+            background: rgba(10, 31, 68, 0.08);
+            border-color: var(--upt-gold);
+        }
+    </style>
+</head>
+<body class="theme-tutoria">
+<div th:replace="layout/header :: header"></div>
+<div class="app-shell">
+    <div th:replace="layout/sidebar :: sidebar"></div>
+    <main class="content">
+        <section class="page-hero">
+            <div>
+                <span class="eyebrow">Modulo academico</span>
+                <h1 id="page-hero-title">Tutoria Academica</h1>
+                <p id="page-hero-subtitle">Gestione seguimiento, citaciones y justificaciones academicas.</p>
+            </div>
+        </section>
+
+        <div class="message message-ok" th:if="${ok}" th:text="${ok}"></div>
+        <div class="message message-error" th:if="${error}" th:text="${error}"></div>
+
+        <!-- Breadcrumb back link -->
+        <div id="breadcrumb-container" class="tutoria-breadcrumb-container" style="display: none;">
+            <a href="#inicio" class="tutoria-breadcrumb-link">
+                ← Volver al Panel Principal / Dashboard
+            </a>
+        </div>
+
+        <section id="dashboard-stats" class="dashboard-stats tutoria-section" th:if="${puedeGestionarTutoria}">
+            <article class="kpi-card interactive-card" th:each="m : ${resumen}">
+                <div class="kpi-val" th:text="${m.value}">0</div>
+                <div class="kpi-lbl" th:text="${m.key}">Indicador</div>
+            </article>
+        </section>
+
+        <section id="dashboard-alerta" class="card tutoria-section" th:if="${puedeGestionarTutoria or puedeCalificar}" style="margin-top: 16px;">
+            <h2 style="margin-top: 0; color: var(--module-primary); border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 16px;">Alerta Temprana</h2>
+            <div class="grid grid-2">
+                <!-- Estudiantes en Riesgo Académico -->
+                <div style="background: var(--upt-light); padding: 16px; border-radius: var(--radius); border: 1px solid var(--line);">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; color: var(--upt-danger); font-weight: bold;">Alumnos en Riesgo Academico</h3>
+                    <div style="font-size: 12px; max-height: 250px; overflow-y: auto;">
+                        <table class="compact-table" style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #e2e8f0;">
+                                    <th style="padding: 6px; font-size: 11px;">Alumno</th>
+                                    <th style="padding: 6px; font-size: 11px; text-align: center;">Mat.</th>
+                                    <th style="padding: 6px; font-size: 11px;">Nivel</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${riesgos}">
+                                    <td style="padding: 6px;" th:text="${r.apellidos + ', ' + r.nombres}">Alumno</td>
+                                    <td style="padding: 6px; text-align: center;" th:text="${r.mayor_matricula}">1</td>
+                                    <td style="padding: 6px;">
+                                        <span th:if="${r.nivel_riesgo == 'RIESGO CRITICO'}" class="badge-riesgo-critico">Crítico</span>
+                                        <span th:if="${r.nivel_riesgo == 'RIESGO ALTO'}" class="badge-riesgo-alto">Alto</span>
+                                        <span th:if="${r.nivel_riesgo == 'RIESGO ACADEMICO'}" class="badge-riesgo-medio">Medio</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(riesgos)}">
+                                    <td colspan="3" style="text-align: center; padding: 10px; color: var(--muted);">Sin alumnos en riesgo</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Alertas de Faltas -->
+                <div style="background: var(--upt-light); padding: 16px; border-radius: var(--radius); border: 1px solid var(--line);">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; color: var(--upt-warning); font-weight: bold;">Inasistencias Frecuentes</h3>
+                    <div style="font-size: 12px; max-height: 250px; overflow-y: auto;">
+                        <table class="compact-table" style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #e2e8f0;">
+                                    <th style="padding: 6px; font-size: 11px;">Alumno</th>
+                                    <th style="padding: 6px; font-size: 11px; text-align: center;">Faltas</th>
+                                    <th style="padding: 6px; font-size: 11px;">Alerta</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="al : ${alertas}">
+                                    <td style="padding: 6px;" th:text="${al.apellidos + ', ' + al.nombres}">Alumno</td>
+                                    <td style="padding: 6px; text-align: center; font-weight: bold;" th:text="${al.total_faltas}">3</td>
+                                    <td style="padding: 6px;">
+                                        <span class="badge-alerta-grave" th:text="${al.alerta}">ALERTA</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(alertas)}">
+                                    <td colspan="3" style="text-align: center; padding: 10px; color: var(--muted);">Sin alertas de faltas</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="mis-notas" class="card tutoria-section" th:if="${esAlumno}">
+            <h2 style="margin-top:0"> Mis notas</h2>
+            <div style="overflow-x:auto">
+                <table>
+                    <thead>
+                        <tr><th>Curso</th><th>U1</th><th>U2</th><th>U3</th><th>Prom.</th><th>Estado</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="n : ${misNotas}">
+                            <td th:text="${n.curso}"></td>
+                            <td th:classappend="${n.unidad1 != null and n.unidad1 < 10.5} ? 'grade-disapproved' : (${n.unidad1 != null and n.unidad1 >= 10.5} ? 'grade-approved' : '')" th:text="${n.unidad1}"></td>
+                            <td th:classappend="${n.unidad2 != null and n.unidad2 < 10.5} ? 'grade-disapproved' : (${n.unidad2 != null and n.unidad2 >= 10.5} ? 'grade-approved' : '')" th:text="${n.unidad2}"></td>
+                            <td th:classappend="${n.unidad3 != null and n.unidad3 < 10.5} ? 'grade-disapproved' : (${n.unidad3 != null and n.unidad3 >= 10.5} ? 'grade-approved' : '')" th:text="${n.unidad3}"></td>
+                            <td th:classappend="${n.promedio != null and n.promedio < 10.5} ? 'grade-disapproved' : (${n.promedio != null and n.promedio >= 10.5} ? 'grade-approved' : '')" th:text="${n.promedio}" style="font-weight: bold;"></td>
+                            <td>
+                                <span th:classappend="${n.estado == 'APROBADO'} ? 'badge-ok' : (${n.estado == 'DESAPROBADO'} ? 'badge-alerta-grave' : '')" th:text="${n.estado}"></span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(misNotas)}">
+                            <td colspan="6" style="text-align: center; padding: 10px; color: var(--muted);">No hay notas registradas.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="justificar" class="card tutoria-section" th:if="${esAlumno}">
+            <h2 style="margin-top:0"> Justificar inasistencia</h2>
+            <p class="muted" th:if="${alumnoActual != null}" th:text="'Alumno: ' + ${alumnoActual.nombre} + ' | Codigo: ' + ${alumnoActual.codigo}"></p>
+            <p class="message message-error" th:if="${alumnoActual == null}">Tu usuario no tiene codigo de alumno asociado. Solicita actualizacion al administrador.</p>
+            <form class="form" th:if="${alumnoActual != null}" th:action="@{/tutoria/justificacion}" method="post">
+                <input type="hidden" name="codigoEstudiante" th:value="${alumnoActual.codigo}">
+                <div class="grid grid-2">
+                    <div><label>Curso</label><select name="idCurso" required><option th:each="c : ${cursos}" th:value="${c.id_curso}" th:text="${c.nombre}"></option></select></div>
+                    <div><label>Docente</label><select name="idDocente" required><option th:each="d : ${docentes}" th:value="${d.id_docente}" th:text="${d.nombre}"></option></select></div>
+                </div>
+                <div class="grid grid-2"><div><label>Fecha de reincorporacion</label><input type="date" name="fechaReincorporacion" required></div><div><label>Fecha de presentacion</label><input type="date" name="fechaPresentacion" required></div></div>
+                <div class="grid grid-2"><div><label>Dias faltados</label><input type="number" name="diasFaltados" min="1" value="1" required></div><div><label>Sustento textual</label><input name="evidencia" placeholder="Descripcion breve del sustento"></div></div>
+                <label>Motivo</label><textarea name="motivo" required></textarea>
+                <button type="submit">Enviar justificacion a tutoria</button>
+            </form>
+        </section>
+
+        <section id="mis-justificaciones" class="card tutoria-section" th:if="${esAlumno}">
+            <h2 style="margin-top:0"> Mis justificaciones</h2>
+            <div style="overflow-x:auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Curso</th>
+                            <th>Dias</th>
+                            <th>Plazo</th>
+                            <th>Revision tutora</th>
+                            <th>Observacion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="j : ${misJustificaciones}">
+                            <td th:text="${j.curso}"></td>
+                            <td th:text="${j.dias_faltados}" style="text-align: center; font-weight: bold;"></td>
+                            <td>
+                                <span class="badge" th:classappend="${j.estado == 'EN_PLAZO'} ? 'badge-ok' : (${j.estado == 'FUERA_PLAZO'} ? 'badge-alerta-grave' : '')" th:text="${j.estado}"></span>
+                            </td>
+                            <td>
+                                <span class="state-badge" th:classappend="${j.estado_revision == 'APROBADO'} ? 'state-approved' : (${j.estado_revision == 'RECHAZADO'} ? 'state-rejected' : 'state-pending')" th:text="${j.estado_revision != null ? j.estado_revision : 'PENDIENTE'}"></span>
+                            </td>
+                            <td th:text="${j.observacion_revision != null ? j.observacion_revision : 'Sin observaciones.'}" class="muted" style="font-size: 11px;"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(misJustificaciones)}">
+                            <td colspan="5" style="text-align: center; padding: 10px; color: var(--muted);">Aun no registraste justificaciones.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="gestion-seguimiento" class="card tutoria-section" th:if="${puedeGestionarTutoria}">
+            <h2 style="margin-top: 0; color: var(--module-primary); border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 16px;">Seguimiento Academico</h2>
+            <div class="panel-body">
+                    <form class="form" th:action="@{/tutoria/seguimiento}" method="post">
+                        <div class="grid grid-2">
+                            <div><label>Estudiante</label><select name="codigoEstudiante" required><option th:each="e : ${estudiantes}" th:value="${e.codigo}" th:text="${e.nombre}"></option></select></div>
+                            <div><label>Motivo</label><input name="motivo" placeholder="Riesgo academico, becado, tercera matricula" required></div>
+                        </div>
+                        <div class="grid grid-3"><div><label>Tipo</label><select name="tipoSeguimiento"><option>RIESGO_ACADEMICO</option><option>BECADO</option><option>TERCERA_MATRICULA</option><option>CUARTA_MATRICULA</option><option>SITUACION_ESPECIAL</option></select></div><div><label>Unidad</label><select name="unidadAcademica"><option>1</option><option>2</option><option>3</option></select></div><div><label>Estado</label><select name="estado"><option>ABIERTO</option><option>EN_SEGUIMIENTO</option><option>CERRADO</option></select></div></div>
+                        <div class="grid grid-2"><div><label>Refuerzo positivo</label><input name="observacionPositiva" placeholder="Opcional"></div><div><label>Advertencia academica</label><input name="advertenciaAcademica" placeholder="Opcional"></div></div>
+                        <button type="submit">Guardar seguimiento</button>
+                    </form>
+
+                    <h3 style="margin-top: 25px; color: var(--module-primary);">Historial de Seguimientos</h3>
+                    <div style="overflow-x:auto">
+                        <table class="compact-table">
+                            <thead>
+                                <tr>
+                                    <th>Estudiante</th>
+                                    <th>Motivo</th>
+                                    <th>Tipo</th>
+                                    <th>Unidad</th>
+                                    <th>Refuerzo</th>
+                                    <th>Advertencia</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="s : ${seguimientos}">
+                                    <td><b th:text="${s.codigo_estudiante}"></b><br><span th:text="${s.apellidos + ', ' + s.nombres}"></span></td>
+                                    <td th:text="${s.motivo}"></td>
+                                    <td th:text="${s.tipo_seguimiento}"></td>
+                                    <td th:text="${s.unidad_academica}" style="text-align: center;"></td>
+                                    <td th:text="${s.observacion_positiva}" class="muted"></td>
+                                    <td th:text="${s.advertencia_academica}" class="muted"></td>
+                                    <td>
+                                        <span th:if="${s.estado == 'ABIERTO'}" class="badge-abierto">Abierto</span>
+                                        <span th:if="${s.estado == 'EN_SEGUIMIENTO'}" class="badge-pendiente">En Seguimiento</span>
+                                        <span th:if="${s.estado == 'CERRADO'}" class="badge-cerrado">Cerrado</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(seguimientos)}">
+                                    <td colspan="7" style="text-align: center; padding: 10px; color: var(--muted);">No hay seguimientos registrados.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gestion-citacion" class="card tutoria-section" th:if="${puedeGestionarTutoria}">
+                <h2 style="margin-top: 0; color: var(--module-primary); border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 16px;">Citaciones y Entrevistas</h2>
+                <div class="panel-body">
+                    <div class="inner-tabs-container">
+                        <div class="inner-tabs-nav">
+                            <button type="button" class="inner-tab-btn active" onclick="switchInnerTab('citacion-tab-citas', this)">Programar y Ver Citas</button>
+                            <button type="button" class="inner-tab-btn" onclick="switchInnerTab('citacion-tab-entrevistas', this)">Registrar y Ver Entrevistas</button>
+                        </div>
+                        
+                        <!-- TAB 1: CITAS -->
+                        <div id="citacion-tab-citas" class="inner-tab-pane active">
+                            <div class="grid grid-2">
+                                <form class="form" th:action="@{/tutoria/citacion}" method="post">
+                                    <h3 style="margin-top:0">Citar estudiante</h3>
+                                    <label>Estudiante</label>
+                                    <select name="codigoEstudiante" required>
+                                        <option th:each="e : ${estudiantes}" th:value="${e.codigo}" th:text="${e.nombre}"></option>
+                                    </select>
+                                    <label>Fecha de citacion</label>
+                                    <input type="date" name="fechaCitacion" required>
+                                    <label>Motivo</label>
+                                    <input name="motivo" required>
+                                    <label>Estado</label>
+                                    <select name="estado">
+                                        <option>PENDIENTE</option>
+                                        <option>ATENDIDO</option>
+                                        <option>REPROGRAMADO</option>
+                                    </select>
+                                    <button type="submit">Registrar citacion</button>
+                                </form>
+                                
+                                <div>
+                                    <h3 style="margin-top: 0; color: var(--module-primary);">Citaciones Agendadas</h3>
+                                    <div style="overflow-x:auto">
+                                        <table class="compact-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Estudiante</th>
+                                                    <th>Fecha</th>
+                                                    <th>Motivo</th>
+                                                    <th>Estado</th>
+                                                    <th>Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="cit : ${citaciones}">
+                                                    <td><b th:text="${cit.codigo_estudiante}"></b><br><span th:text="${cit.apellidos + ', ' + cit.nombres}"></span></td>
+                                                    <td th:text="${#dates.format(cit.fecha_citacion, 'dd/MM/yyyy')}"></td>
+                                                    <td th:text="${cit.motivo}"></td>
+                                                    <td>
+                                                        <span th:if="${cit.estado == 'PENDIENTE'}" class="badge-pendiente">Pendiente</span>
+                                                        <span th:if="${cit.estado == 'ATENDIDO'}" class="badge-aprobado">Atendido</span>
+                                                        <span th:if="${cit.estado == 'REPROGRAMADO'}" class="badge-riesgo-alto">Reprogramado</span>
+                                                    </td>
+                                                    <td>
+                                                        <button th:if="${cit.estado == 'PENDIENTE'}" type="button" class="btn" style="padding: 4px 8px; font-size: 11px; background: var(--upt-info);" th:onclick="prepararEntrevistaDesdeCita([[${cit.codigo_estudiante}]])">
+                                                            Entrevista
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(citaciones)}">
+                                                    <td colspan="5" style="text-align: center; padding: 10px; color: var(--muted);">No hay citaciones registradas.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- TAB 2: ENTREVISTAS -->
+                        <div id="citacion-tab-entrevistas" class="inner-tab-pane">
+                            <div class="grid grid-2">
+                                <form id="form-registrar-entrevista" class="form" th:action="@{/tutoria/entrevista}" method="post">
+                                    <h3 style="margin-top:0">Registrar entrevista</h3>
+                                    <label>Estudiante</label>
+                                    <select id="entrevista-estudiante-select" name="codigoEstudiante" required>
+                                        <option th:each="e : ${estudiantes}" th:value="${e.codigo}" th:text="${e.nombre}"></option>
+                                    </select>
+                                    <label>Fecha</label>
+                                    <input type="date" name="fecha" required>
+                                    <label>Problemas detectados</label>
+                                    <textarea name="problemasDetectados" required></textarea>
+                                    <label>Observaciones</label>
+                                    <textarea name="observaciones" required></textarea>
+                                    <label>Recomendaciones</label>
+                                    <textarea name="recomendaciones" required></textarea>
+                                    <label>Derivacion</label>
+                                    <select name="derivacionArea">
+                                        <option value="">Sin derivacion</option>
+                                        <option>PSICOLOGIA</option>
+                                        <option>MEDICO</option>
+                                        <option>ASISTENTE_SOCIAL</option>
+                                    </select>
+                                    <button type="submit">Registrar entrevista</button>
+                                </form>
+                                
+                                <div>
+                                    <h3 style="margin-top: 0; color: var(--module-primary);">Fichas de Entrevistas</h3>
+                                    <div style="overflow-x:auto">
+                                        <table class="compact-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Estudiante</th>
+                                                    <th>Fecha</th>
+                                                    <th>Derivación</th>
+                                                    <th>Detalles</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="ent : ${entrevistas}">
+                                                    <td><b th:text="${ent.codigo_estudiante}"></b><br><span th:text="${ent.apellidos + ', ' + ent.nombres}"></span></td>
+                                                    <td th:text="${#dates.format(ent.fecha, 'dd/MM/yyyy')}"></td>
+                                                    <td>
+                                                        <span th:if="${#strings.isEmpty(ent.derivacion_area)}" class="badge-cerrado">Sin derivar</span>
+                                                        <span th:if="${!#strings.isEmpty(ent.derivacion_area)}" class="badge-alerta-grave" th:text="${ent.derivacion_area}">Área</span>
+                                                    </td>
+                                                    <td>
+                                                        <small>
+                                                            <b>Problemas:</b> <span th:text="${ent.problemas_detectados}"></span><br>
+                                                            <b>Recom:</b> <span th:text="${ent.recomendaciones}"></span>
+                                                        </small>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(entrevistas)}">
+                                                    <td colspan="4" style="text-align: center; padding: 10px; color: var(--muted);">No hay entrevistas registradas.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gestion-justificaciones" class="card tutoria-section" th:if="${puedeGestionarTutoria}">
+                <h2 style="margin-top: 0; color: var(--module-primary); border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 16px;">Justificaciones Recibidas</h2>
+                <div class="panel-body">
+                    <!-- Collapsible Trigger for Manual Form -->
+                    <button type="button" class="collapsible-trigger-btn" onclick="toggleCollapsibleForm('manual-justification-form', this)">
+                        <span>Registrar Justificacion Fisica/Manual</span>
+                    </button>
+                    
+                    <div id="manual-justification-form" class="collapsible-content">
+                        <form class="form" th:action="@{/tutoria/justificacion}" method="post" style="border: 1px dashed var(--line); padding: 15px; border-radius: 8px; margin-bottom: 20px; background: rgba(0,0,0,0.01);">
+                            <h3 style="margin-top:0">Enviar justificación (Registro Manual)</h3>
+                            <label>Estudiante</label>
+                            <select name="codigoEstudiante" required>
+                                <option th:each="e : ${estudiantes}" th:value="${e.codigo}" th:text="${e.nombre}"></option>
+                            </select>
+                            <label>Curso</label>
+                            <select name="idCurso" required>
+                                <option th:each="c : ${cursos}" th:value="${c.id_curso}" th:text="${c.nombre}"></option>
+                            </select>
+                            <label>Docente</label>
+                            <select name="idDocente" required>
+                                <option th:each="d : ${docentes}" th:value="${d.id_docente}" th:text="${d.nombre}"></option>
+                            </select>
+                            <div class="grid grid-2">
+                                <div><label>Reincorporacion</label><input type="date" name="fechaReincorporacion" required></div>
+                                <div><label>Presentacion</label><input type="date" name="fechaPresentacion" required></div>
+                            </div>
+                            <label>Dias faltados</label>
+                            <input type="number" name="diasFaltados" min="1" value="1" required>
+                            <label>Motivo</label>
+                            <input name="motivo" required>
+                            <label>Sustento textual / Evidencia</label>
+                            <input name="evidencia" placeholder="Descripcion breve del sustento">
+                            <button type="submit" style="margin-top: 10px;">Registrar y notificar</button>
+                        </form>
+                    </div>
+
+                    <h3 style="margin-top: 10px; color: var(--module-primary);">Bandeja de Justificaciones Recibidas</h3>
+                    <div style="overflow-x:auto">
+                        <table class="compact-table">
+                            <thead>
+                                <tr>
+                                    <th>Estudiante</th>
+                                    <th>Curso</th>
+                                    <th>Fechas (Reinc. / Pres.)</th>
+                                    <th style="text-align: center;">Días</th>
+                                    <th>Plazo</th>
+                                    <th>Motivo / Evidencia</th>
+                                    <th>Estado de Revisión</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="just : ${justificaciones}">
+                                    <td><b th:text="${just.codigo_estudiante}"></b><br><span th:text="${just.apellidos + ', ' + just.nombres}"></span></td>
+                                    <td th:text="${just.curso}"></td>
+                                    <td>
+                                        Reinc: <span th:text="${#dates.format(just.fecha_reincorporacion, 'dd/MM/yyyy')}"></span><br>
+                                        Pres: <span th:text="${#dates.format(just.fecha_presentacion, 'dd/MM/yyyy')}"></span>
+                                    </td>
+                                    <td th:text="${just.dias_faltados}" style="text-align: center; font-weight: bold;"></td>
+                                    <td>
+                                        <span th:if="${just.estado == 'EN_PLAZO'}" class="badge-aprobado">En Plazo</span>
+                                        <span th:if="${just.estado == 'FUERA_PLAZO'}" class="badge-riesgo-critico">Fuera Plazo</span>
+                                    </td>
+                                    <td>
+                                        <b th:text="${just.motivo}"></b><br>
+                                        <span class="muted" style="font-size: 11px;" th:text="${just.evidencia}"></span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${just.estado_revision == 'PENDIENTE' or just.estado_revision == null}" class="badge-pendiente">Pendiente</span>
+                                        <span th:if="${just.estado_revision == 'APROBADO'}" class="badge-aprobado">Aprobado</span>
+                                        <span th:if="${just.estado_revision == 'RECHAZADO'}" class="badge-riesgo-critico">Rechazado</span>
+                                        <div th:if="${just.observacion_revision != null}" style="margin-top: 4px; font-size: 11px;" class="muted">
+                                            Obs: <span th:text="${just.observacion_revision}"></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div th:if="${just.estado_revision == 'PENDIENTE' or just.estado_revision == null}" style="display: flex; gap: 6px;">
+                                            <form th:action="@{/tutoria/justificacion/revisar}" method="post" onsubmit="return confirm('¿Aprobar esta justificación de inasistencia?')">
+                                                <input type="hidden" name="idJustificacion" th:value="${just.id_justificacion}">
+                                                <input type="hidden" name="estadoRevision" value="APROBADO">
+                                                <button class="btn" type="submit" style="padding: 4px 8px; font-size: 11px; background: var(--upt-success);">Aprobar</button>
+                                            </form>
+                                            <button class="btn" style="padding: 4px 8px; font-size: 11px; background: var(--upt-danger);" th:onclick="abrirModalObservarJustificacion([[${just.id_justificacion}]])">
+                                                Rechazar
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(justificaciones)}">
+                                    <td colspan="8" style="text-align: center; padding: 10px; color: var(--muted);">No hay justificaciones recibidas.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gestion-charlas" class="card tutoria-section" th:if="${puedeGestionarTutoria}">
+                <h2 style="margin-top: 0; color: var(--module-primary); border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 16px;">Charlas y Comunicados</h2>
+                <div class="panel-body">
+                    <div class="inner-tabs-container">
+                        <div class="inner-tabs-nav">
+                            <button type="button" class="inner-tab-btn active" onclick="switchInnerTab('charlas-tab-charlas', this)">Charlas y Talleres</button>
+                            <button type="button" class="inner-tab-btn" onclick="switchInnerTab('charlas-tab-comunicados', this)">Comunicados Enviados</button>
+                        </div>
+                        
+                        <!-- TAB 1: CHARLAS -->
+                        <div id="charlas-tab-charlas" class="inner-tab-pane active">
+                            <div class="grid grid-2">
+                                <form class="form" th:action="@{/tutoria/charla}" method="post">
+                                    <h3 style="margin-top:0">Charla de tutoria</h3>
+                                    <label>Titulo</label><input name="titulo" required>
+                                    <label>Tema</label>
+                                    <select name="tema">
+                                        <option>Servicios universitarios</option>
+                                        <option>Acreditacion</option>
+                                        <option>Microsoft Office 365</option>
+                                        <option>Resiliencia</option>
+                                        <option>Trabajo en equipo</option>
+                                        <option>Plataformas institucionales</option>
+                                    </select>
+                                    <label>Ciclos dirigidos</label><input name="ciclosDirigidos" value="Primer y segundo ciclo" required>
+                                    <label>Fecha</label><input type="date" name="fecha" required>
+                                    <label>Responsable</label><input name="responsable" required>
+                                    <button type="submit">Registrar charla</button>
+                                </form>
+                                
+                                <div>
+                                    <h3 style="margin-top: 0; color: var(--module-primary);">Charlas y Capacitaciones Registradas</h3>
+                                    <div style="overflow-x:auto">
+                                        <table class="compact-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Charla / Título</th>
+                                                    <th>Tema / Responsable</th>
+                                                    <th>Fecha</th>
+                                                    <th>Dirigido a</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="ch : ${charlas}">
+                                                    <td style="font-weight: bold;" th:text="${ch.titulo}">Charla</td>
+                                                    <td>
+                                                        Tema: <span th:text="${ch.tema}"></span><br>
+                                                        Resp: <span th:text="${ch.responsable}"></span>
+                                                    </td>
+                                                    <td th:text="${#dates.format(ch.fecha, 'dd/MM/yyyy')}"></td>
+                                                    <td th:text="${ch.ciclos_dirigidos}"></td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(charlas)}">
+                                                    <td colspan="4" style="text-align: center; padding: 10px; color: var(--muted);">No hay charlas registradas.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- TAB 2: COMUNICADOS -->
+                        <div id="charlas-tab-comunicados" class="inner-tab-pane">
+                            <div class="grid grid-2">
+                                <form class="form" th:action="@{/tutoria/comunicado}" method="post">
+                                    <h3 style="margin-top:0">Comunicado institucional</h3>
+                                    <label>Titulo</label><input name="titulo" required>
+                                    <label>Mensaje</label><textarea name="mensaje" required></textarea>
+                                    <label>Fecha</label><input type="date" name="fecha" required>
+                                    <label>Destinatarios</label><input name="destinatarios" value="Estudiantes" required>
+                                    <button type="submit">Registrar y notificar</button>
+                                </form>
+                                
+                                <div>
+                                    <h3 style="margin-top: 0; color: var(--module-primary);">Comunicados Emitidos</h3>
+                                    <div style="overflow-x:auto">
+                                        <table class="compact-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Comunicado / Título</th>
+                                                    <th>Mensaje</th>
+                                                    <th>Fecha</th>
+                                                    <th>Destinatarios</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="com : ${comunicados}">
+                                                    <td style="font-weight: bold;" th:text="${com.titulo}">Título</td>
+                                                    <td th:text="${com.mensaje}">Mensaje</td>
+                                                    <td th:text="${#dates.format(com.fecha, 'dd/MM/yyyy')}"></td>
+                                                    <td th:text="${com.destinatarios}"></td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(comunicados)}">
+                                                    <td colspan="4" style="text-align: center; padding: 10px; color: var(--muted);">No hay comunicados registrados.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        <section id="calificaciones" class="card tutoria-section" th:if="${puedeCalificar}" style="margin-top:16px">
+            <div class="section-title-row" style="display:flex;justify-content:space-between;align-items:start">
+                <div><h2 style="margin:0"> Registro de calificaciones</h2><p class="muted">El docente solo puede calificar estudiantes de sus cursos asignados.</p></div>
+            </div>
+            <form class="form" style="display:grid;grid-template-columns:minmax(240px,420px) minmax(120px,180px);align-items:end;gap:12px" th:action="@{/tutoria/calificaciones}" method="get">
+                <select name="idCurso" required>
+                    <option value="">Seleccione curso</option>
+                    <option th:each="c : ${cursosCalificar}" th:value="${c.id_curso}" th:text="${c.nombre}" th:selected="${idCursoCalificar != null and idCursoCalificar == c.id_curso}"></option>
+                </select>
+                <button type="submit">Cargar alumnos</button>
+            </form>
+            <div style="overflow-x:auto;margin-top:16px" th:if="${idCursoCalificar != null}">
+                <table>
+                    <thead><tr><th>Estudiante</th><th>Actual</th><th>Registrar notas</th></tr></thead>
+                    <tbody>
+                    <tr th:each="a : ${alumnosCalificar}">
+                        <td><b th:text="${a.codigo}"></b><br><span th:text="${a.apellidos + ', ' + a.nombres}"></span></td>
+                        <td>
+                            U1: <span th:classappend="${a.unidad1 != null and a.unidad1 < 10.5} ? 'grade-disapproved' : (${a.unidad1 != null and a.unidad1 >= 10.5} ? 'grade-approved' : '')" th:text="${a.unidad1}"></span> | 
+                            U2: <span th:classappend="${a.unidad2 != null and a.unidad2 < 10.5} ? 'grade-disapproved' : (${a.unidad2 != null and a.unidad2 >= 10.5} ? 'grade-approved' : '')" th:text="${a.unidad2}"></span> | 
+                            U3: <span th:classappend="${a.unidad3 != null and a.unidad3 < 10.5} ? 'grade-disapproved' : (${a.unidad3 != null and a.unidad3 >= 10.5} ? 'grade-approved' : '')" th:text="${a.unidad3}"></span><br>
+                            Prom: <b th:classappend="${a.promedio != null and a.promedio < 10.5} ? 'grade-disapproved' : (${a.promedio != null and a.promedio >= 10.5} ? 'grade-approved' : '')" th:text="${a.promedio}"></b> - 
+                            <span th:classappend="${a.estado == 'APROBADO'} ? 'badge-ok' : (${a.estado == 'DESAPROBADO'} ? 'badge-alerta-grave' : '')" th:text="${a.estado}"></span>
+                        </td>
+                        <td>
+                            <form class="form" th:action="@{/tutoria/calificaciones/guardar}" method="post" style="display:grid;grid-template-columns:repeat(4,80px) 110px;gap:8px;align-items:end">
+                                <input type="hidden" name="idCurso" th:value="${idCursoCalificar}">
+                                <input type="hidden" name="codigoEstudiante" th:value="${a.codigo}">
+                                <input type="number" name="unidad1" min="0" max="20" step="0.01" th:value="${a.unidad1}" required>
+                                <input type="number" name="unidad2" min="0" max="20" step="0.01" th:value="${a.unidad2}" required>
+                                <input type="number" name="unidad3" min="0" max="20" step="0.01" th:value="${a.unidad3}" required>
+                                <button type="submit">Guardar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${alumnosCalificar == null or #lists.isEmpty(alumnosCalificar)}"><td colspan="3">No hay alumnos para el curso seleccionado.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="consulta" class="card tutoria-section" th:if="${!esAlumno}" style="margin-top:16px">
+            <div class="section-title-row" style="display:flex;justify-content:space-between;align-items:start">
+                <div><h2 style="margin:0"> Consulta academica por codigo</h2><p class="muted">Visualiza cursos, notas actuales e historial del estudiante.</p></div>
+            </div>
+            <form class="form" style="display:grid;grid-template-columns:minmax(240px,420px) minmax(120px,180px);align-items:end;gap:12px" onsubmit="buscarNotasAJAX(event)">
+                <input name="codigoEstudiante" placeholder="Ejemplo: 2023078888" required>
+                <button type="submit">Consultar</button>
+            </form>
+            
+            <div id="consulta-resultados-container" style="display:none; margin-top:16px" class="grid grid-2">
+                <article>
+                    <h3>Notas actuales</h3>
+                    <div style="overflow-x:auto">
+                        <table id="tabla-notas-actuales">
+                            <thead>
+                                <tr><th>Curso</th><th>U1</th><th>U2</th><th>U3</th><th>Prom.</th><th>Estado</th></tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+                <article>
+                    <h3>Historial de notas</h3>
+                    <div style="overflow-x:auto">
+                        <table id="tabla-historial-notas">
+                            <thead>
+                                <tr><th>Periodo</th><th>Curso</th><th>Prom.</th><th>Estado</th></tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+        </section>
+        <!-- Modal para rechazar/observar justificación -->
+        <div id="modal-observar-justificacion" class="rsu-modal" th:if="${puedeGestionarTutoria}">
+            <div class="rsu-modal-content">
+                <span class="rsu-modal-close" onclick="cerrarModalObservarJustificacion()">&times;</span>
+                <h3>Observar/Rechazar Justificación</h3>
+                <p class="muted" style="margin-top:-5px; font-size:12px">Ingrese una retroalimentación para el alumno indicando por qué se rechaza o qué debe corregir.</p>
+                <form class="form" th:action="@{/tutoria/justificacion/revisar}" method="post">
+                    <input type="hidden" id="observar-id-justificacion" name="idJustificacion">
+                    <input type="hidden" name="estadoRevision" value="RECHAZADO">
+                    
+                    <label>Observaciones / Correcciones Requeridas</label>
+                    <textarea name="observacionRevision" placeholder="Detalle los motivos del rechazo..." required style="height:120px"></textarea>
+                    
+                    <button class="btn" type="submit" style="width:100%; margin-top:12px; background:var(--upt-danger);">Enviar Rechazo</button>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+<div th:replace="layout/footer :: footer"></div>
+<script th:src="@{/js/app.js}"></script>
+<script th:if="${puedeGestionarTutoria}">
+    function abrirModalObservarJustificacion(idJustificacion) {
+        document.getElementById('observar-id-justificacion').value = idJustificacion;
+        document.getElementById('modal-observar-justificacion').classList.add('open');
+    }
+    
+    function cerrarModalObservarJustificacion() {
+        document.getElementById('modal-observar-justificacion').classList.remove('open');
+    }
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Thymeleaf variables mapped to JS
+        const isAlumno = [[${esAlumno}]];
+        const puedeGestionar = [[${puedeGestionarTutoria}]];
+        const puedeCalificar = [[${puedeCalificar}]];
+
+        const heroInfo = {
+            'inicio': { title: 'Tutoría Académica', subtitle: 'Gestione seguimiento, citaciones y justificaciones académicas.' },
+            'gestion-seguimiento': { title: 'Seguimiento Académico', subtitle: 'Historial y registro de alertas de estudiantes en seguimiento.' },
+            'gestion-citacion': { title: 'Citaciones y Entrevistas', subtitle: 'Agenda de citas y registro de fichas de entrevista.' },
+            'gestion-justificaciones': { title: 'Bandeja de Justificaciones', subtitle: 'Aprobación y revisión de justificaciones de inasistencia.' },
+            'gestion-charlas': { title: 'Charlas y Comunicados', subtitle: 'Difusión de actividades y comunicados institucionales.' },
+            'calificaciones': { title: 'Registro de Calificaciones', subtitle: 'Registro de notas por curso y unidad para docentes.' },
+            'consulta': { title: 'Consulta de Calificaciones', subtitle: 'Consulta rápida del historial de notas del estudiante.' },
+            'mis-notas': { title: 'Mis Calificaciones', subtitle: 'Consulta tu promedio ponderado y notas por unidad.' },
+            'justificar': { title: 'Justificar Inasistencia', subtitle: 'Registra solicitudes de justificación para tus asignaturas.' },
+            'mis-justificaciones': { title: 'Mis Justificaciones', subtitle: 'Historial y estado de tus solicitudes de justificación.' }
+        };
+
+        const determineDefaultHash = () => {
+            if (isAlumno) return '#mis-notas';
+            if (puedeGestionar) return '#inicio';
+            if (puedeCalificar) return '#calificaciones';
+            return '#consulta';
+        };
+
+        const handleHashNavigation = () => {
+            let hash = window.location.hash;
+            const defaultHash = determineDefaultHash();
+
+            if (!hash || hash === '#') {
+                hash = defaultHash;
+            }
+
+            const activeKey = hash.substring(1);
+
+            // Hide/Show all tutoria-sections
+            const sections = document.querySelectorAll('.tutoria-section');
+            sections.forEach(sec => sec.classList.remove('active'));
+
+            if (activeKey === 'inicio') {
+                // Show dashboard panels
+                const stats = document.getElementById('dashboard-stats');
+                const alerta = document.getElementById('dashboard-alerta');
+                if (stats) stats.classList.add('active');
+                if (alerta) alerta.classList.add('active');
+            } else {
+                const target = document.getElementById(activeKey);
+                if (target && target.classList.contains('tutoria-section')) {
+                    target.classList.add('active');
+                }
+            }
+
+            // Update Page Hero Banner Text
+            const info = heroInfo[activeKey] || heroInfo['inicio'];
+            const heroTitle = document.getElementById('page-hero-title');
+            const heroSubtitle = document.getElementById('page-hero-subtitle');
+            if (heroTitle) heroTitle.textContent = info.title;
+            if (heroSubtitle) heroSubtitle.textContent = info.subtitle;
+
+            // Show/Hide back button
+            const breadcrumb = document.getElementById('breadcrumb-container');
+            if (breadcrumb) {
+                if (activeKey !== 'inicio' && hash !== defaultHash) {
+                    breadcrumb.style.display = 'block';
+                } else {
+                    breadcrumb.style.display = 'none';
+                }
+            }
+
+            // Reset scroll position to top instantly to prevent layout jump feel
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        };
+
+        // Bind events
+        handleHashNavigation();
+        window.addEventListener('hashchange', handleHashNavigation);
+    });
+    // Switch tabs inside accordions
+    window.switchInnerTab = function(paneId, btnEl) {
+        const container = btnEl.closest('.inner-tabs-container');
+        container.querySelectorAll('.inner-tab-btn').forEach(btn => btn.classList.remove('active'));
+        container.querySelectorAll('.inner-tab-pane').forEach(pane => pane.classList.remove('active'));
+        
+        btnEl.classList.add('active');
+        const matchingPane = container.querySelector('#' + paneId);
+        if (matchingPane) {
+            matchingPane.classList.add('active');
+        }
+    };
+
+    // Auto-prefill student details from Citation table to Interview form
+    window.prepararEntrevistaDesdeCita = function(codigoEstudiante) {
+        const select = document.getElementById('entrevista-estudiante-select');
+        if (select) {
+            select.value = codigoEstudiante;
+        }
+        
+        const tabBtn = document.querySelector('.inner-tab-btn[onclick*="citacion-tab-entrevistas"]');
+        if (tabBtn) {
+            switchInnerTab('citacion-tab-entrevistas', tabBtn);
+        }
+        
+        const form = document.getElementById('form-registrar-entrevista');
+        if (form) {
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    };
+
+    // Toggle manual/physical justification form visibility
+    window.toggleCollapsibleForm = function(formId, btnEl) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        const isExpanded = form.classList.contains('open');
+        if (isExpanded) {
+            form.classList.remove('open');
+            btnEl.querySelector('span').textContent = 'Registrar Justificacion Fisica/Manual';
+        } else {
+            form.classList.add('open');
+            btnEl.querySelector('span').textContent = 'Ocultar Formulario Manual';
+        }
+    };
+
+    // AJAX Student Grades Query without reloading page
+    window.buscarNotasAJAX = function(event) {
+        event.preventDefault();
+        const form = event.target;
+        const input = form.querySelector('input[name="codigoEstudiante"]');
+        const codigo = input.value.trim();
+        if (!codigo) return;
+        
+        const btn = form.querySelector('button');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Buscando...';
+        
+        fetch(`/tutoria/api/consulta-notas?codigoEstudiante=${codigo}`)
+            .then(res => {
+                if (!res.ok) throw new Error('Estudiante no encontrado o error del servidor.');
+                return res.json();
+            })
+            .then(data => {
+                btn.disabled = false;
+                btn.textContent = originalText;
+                
+                const container = document.getElementById('consulta-resultados-container');
+                const tbodyNotas = document.querySelector('#tabla-notas-actuales tbody');
+                const tbodyHistorial = document.querySelector('#tabla-historial-notas tbody');
+                
+                tbodyNotas.innerHTML = '';
+                tbodyHistorial.innerHTML = '';
+                
+                if (data.notas && data.notas.length > 0) {
+                    data.notas.forEach(n => {
+                        const tr = document.createElement('tr');
+                        const u1Val = n.unidad1 !== null ? Number(n.unidad1).toFixed(2) : '-';
+                        const u2Val = n.unidad2 !== null ? Number(n.unidad2).toFixed(2) : '-';
+                        const u3Val = n.unidad3 !== null ? Number(n.unidad3).toFixed(2) : '-';
+                        const promVal = n.promedio !== null ? Number(n.promedio).toFixed(2) : '-';
+                        
+                        const u1Class = n.unidad1 !== null ? (n.unidad1 < 10.5 ? 'grade-disapproved' : 'grade-approved') : '';
+                        const u2Class = n.unidad2 !== null ? (n.unidad2 < 10.5 ? 'grade-disapproved' : 'grade-approved') : '';
+                        const u3Class = n.unidad3 !== null ? (n.unidad3 < 10.5 ? 'grade-disapproved' : 'grade-approved') : '';
+                        const promClass = n.promedio !== null ? (n.promedio < 10.5 ? 'grade-disapproved' : 'grade-approved') : '';
+                        const stateClass = n.estado === 'APROBADO' ? 'badge-ok' : (n.estado === 'DESAPROBADO' ? 'badge-alerta-grave' : '');
+                        
+                        tr.innerHTML = `
+                            <td>${n.curso}</td>
+                            <td class="${u1Class}">${u1Val}</td>
+                            <td class="${u2Class}">${u2Val}</td>
+                            <td class="${u3Class}">${u3Val}</td>
+                            <td class="${promClass}" style="font-weight: bold;">${promVal}</td>
+                            <td><span class="${stateClass}">${n.estado || '-'}</span></td>
+                        `;
+                        tbodyNotas.appendChild(tr);
+                    });
+                } else {
+                    tbodyNotas.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 10px; color: var(--muted);">No hay notas registradas.</td></tr>';
+                }
+                
+                if (data.historial && data.historial.length > 0) {
+                    data.historial.forEach(h => {
+                        const tr = document.createElement('tr');
+                        const promVal = h.promedio !== null ? Number(h.promedio).toFixed(2) : '-';
+                        
+                        const promClass = h.promedio !== null ? (h.promedio < 10.5 ? 'grade-disapproved' : 'grade-approved') : '';
+                        const stateClass = h.estado === 'APROBADO' ? 'badge-ok' : (h.estado === 'DESAPROBADO' ? 'badge-alerta-grave' : '');
+                        
+                        tr.innerHTML = `
+                            <td>${h.periodo}</td>
+                            <td>${h.curso}</td>
+                            <td class="${promClass}" style="font-weight: bold;">${promVal}</td>
+                            <td><span class="${stateClass}">${h.estado || '-'}</span></td>
+                        `;
+                        tbodyHistorial.appendChild(tr);
+                    });
+                } else {
+                    tbodyHistorial.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 10px; color: var(--muted);">Sin historial registrado.</td></tr>';
+                }
+                
+                container.style.display = 'grid';
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.textContent = originalText;
+                alert(err.message);
+            });
+    };
+    window.toggleCollapsibleForm = window.toggleCollapsibleForm; // bind to global
+
+</script>
+</body>
+</html>
+
+
+

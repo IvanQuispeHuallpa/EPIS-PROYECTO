@@ -1,0 +1,521 @@
+@startuml EPIS_ERD
+!define table(x) entity x ## [%color()]
+!define pk(x) <b><u>x</u></b>
+!define fk(x) <i><color:#0000FF>x</color></i>
+
+skinparam packageStyle rectangle
+skinparam packageBorderColor #666666
+skinparam packageFontSize 14
+skinparam packageFontStyle bold
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam entityBorderColor #333333
+skinparam entityFontSize 11
+skinparam entityHeaderBackgroundColor #F0F0F0
+skinparam maxMessageSize 20
+hide empty members
+hide stereotypes
+hide circle
+
+legend left
+  <b>EPIS - Diagrama Entidad-Relación</b>
+  Escuela Profesional de Ingeniería de Sistemas
+  Convenciones: <u>PK</u> | <color:blue><i>FK</i></color>
+end legend
+
+package "SISTA" #FFE0E0 {
+  entity apoderado {
+    pk(id_apoderado) : INT
+    --
+    dni : VARCHAR(20) UNIQUE
+    nombres : VARCHAR(100)
+    apellidos : VARCHAR(100)
+    telefono : VARCHAR(20)
+    email : VARCHAR(100)
+    direccion : VARCHAR(200)
+    parentesco : VARCHAR(30)
+  }
+
+  entity estudiante {
+    pk(codigo) : VARCHAR(20)
+    --
+    dni : VARCHAR(20) UNIQUE
+    nombres : VARCHAR(100)
+    apellidos : VARCHAR(100)
+    fecha_nacimiento : DATE
+    telefono : VARCHAR(20)
+    email : VARCHAR(100)
+    direccion : VARCHAR(200)
+    fk(id_apoderado) : INT
+  }
+
+  entity docente {
+    pk(id_docente) : INT
+    --
+    codigo : VARCHAR(20) UNIQUE
+    dni : VARCHAR(20) UNIQUE
+    nombres : VARCHAR(100)
+    apellidos : VARCHAR(100)
+    telefono : VARCHAR(20)
+    email : VARCHAR(100)
+    especialidad : VARCHAR(120)
+  }
+
+  entity curso {
+    pk(id_curso) : INT
+    --
+    codigo : VARCHAR(20) UNIQUE
+    nombre : VARCHAR(120)
+  }
+
+  entity ciclo {
+    pk(id_ciclo) : INT
+    --
+    numero_ciclo : INT UNIQUE
+    nombre : VARCHAR(100)
+  }
+
+  entity ciclo_curso {
+    pk(id_ciclo_curso) : INT
+    --
+    fk(id_ciclo) : INT
+    fk(id_curso) : INT
+    UK(id_ciclo, id_curso)
+  }
+
+  entity curso_docente {
+    pk(id_curso_docente) : INT
+    --
+    fk(id_curso) : INT
+    fk(id_docente) : INT
+    UK(id_curso, id_docente)
+  }
+
+  entity matricula_curso {
+    pk(id_matricula_curso) : INT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fk(id_curso_docente) : INT
+    estado : VARCHAR(30)
+    numero_matricula : INT
+    UK(codigo_estudiante, id_curso_docente)
+  }
+
+  entity calificacion {
+    pk(id_calificacion) : INT
+    --
+    fk(id_matricula_curso) : INT UNIQUE
+    unidad1 : DECIMAL(5,2)
+    unidad2 : DECIMAL(5,2)
+    unidad3 : DECIMAL(5,2)
+    promedio : DECIMAL(5,2)
+  }
+
+  entity historial_calificacion {
+    pk(id_historial) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fk(id_curso) : INT
+    periodo : VARCHAR(20)
+    unidad1 : DECIMAL(5,2)
+    unidad2 : DECIMAL(5,2)
+    unidad3 : DECIMAL(5,2)
+    promedio : DECIMAL(5,2)
+    estado : VARCHAR(30)
+  }
+
+  entity tipo_intervencion {
+    pk(id_tipo) : INT
+    --
+    nombre : VARCHAR(100) UNIQUE
+  }
+
+  entity estado_intervencion {
+    pk(codigo) : VARCHAR(30)
+    --
+    nombre : VARCHAR(100)
+    orden : INT
+  }
+
+  entity intervencion {
+    pk(id_intervencion) : INT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fk(id_tipo) : INT
+    fecha : DATE
+    motivo : VARCHAR(MAX)
+    responsable : VARCHAR(120)
+    estado : VARCHAR(30)
+  }
+
+  entity registro_seguimiento {
+    pk(id_registro) : INT
+    --
+    fk(id_intervencion) : INT
+    fecha_seguimiento : DATE
+    descripcion : VARCHAR(MAX)
+    acuerdos : VARCHAR(MAX)
+  }
+
+  entity sista_registros {
+    pk(id) : BIGINT
+    --
+    titulo : VARCHAR(255)
+    descripcion : VARCHAR(MAX)
+    estado : VARCHAR(50)
+    activo : BIT
+  }
+}
+
+package "Tutoría" #E0F0FF {
+  entity tutoria_solicitudes {
+    pk(id) : BIGINT
+    --
+    titulo : VARCHAR(255)
+    descripcion : VARCHAR(MAX)
+    estado : VARCHAR(50)
+    activo : BIT
+  }
+
+  entity tutoria_estudiante_seguimiento {
+    pk(id_seguimiento) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    motivo : VARCHAR(255)
+    tipo_seguimiento : VARCHAR(60)
+    unidad_academica : INT
+    estado : VARCHAR(40)
+    observacion_positiva : VARCHAR(MAX)
+    advertencia_academica : VARCHAR(MAX)
+  }
+
+  entity tutoria_nota {
+    pk(id_nota) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fk(id_curso) : INT
+    unidad_academica : INT
+    nota : DECIMAL(5,2)
+    observacion : VARCHAR(255)
+  }
+
+  entity tutoria_citacion {
+    pk(id_citacion) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fecha_citacion : DATE
+    motivo : VARCHAR(255)
+    estado : VARCHAR(40)
+  }
+
+  entity tutoria_entrevista {
+    pk(id_entrevista) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fecha : DATE
+    problemas_detectados : VARCHAR(MAX)
+    observaciones : VARCHAR(MAX)
+    recomendaciones : VARCHAR(MAX)
+    derivacion_area : VARCHAR(80)
+  }
+
+  entity tutoria_inasistencia {
+    pk(id_inasistencia) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fk(id_curso) : INT
+    fk(id_docente) : INT
+    fecha : DATE
+    motivo : VARCHAR(255)
+  }
+
+  entity tutoria_justificacion {
+    pk(id_justificacion) : BIGINT
+    --
+    fk(codigo_estudiante) : VARCHAR(20)
+    fk(id_curso) : INT
+    fk(id_docente) : INT
+    fecha_reincorporacion : DATE
+    fecha_presentacion : DATE
+    dias_faltados : INT
+    motivo : VARCHAR(MAX)
+    evidencia : VARCHAR(255)
+    estado : VARCHAR(30)
+    estado_revision : VARCHAR(30)
+    observacion_revision : VARCHAR(255)
+  }
+
+  entity tutoria_charla {
+    pk(id_charla) : BIGINT
+    --
+    titulo : VARCHAR(180)
+    tema : VARCHAR(120)
+    ciclos_dirigidos : VARCHAR(120)
+    fecha : DATE
+    responsable : VARCHAR(120)
+  }
+
+  entity tutoria_comunicado {
+    pk(id_comunicado) : BIGINT
+    --
+    titulo : VARCHAR(180)
+    mensaje : VARCHAR(MAX)
+    fecha : DATE
+    destinatarios : VARCHAR(120)
+  }
+}
+
+package "RSU" #E0FFE0 {
+  entity rsu_proyecto {
+    pk(id_proyecto) : BIGINT
+    --
+    nombre : VARCHAR(180)
+    tipo_proyecto : VARCHAR(60)
+    objetivo : VARCHAR(MAX)
+    problema_social : VARCHAR(MAX)
+    ods : VARCHAR(180)
+    responsable : VARCHAR(120)
+    estado_aprobacion : VARCHAR(40)
+    escuela_aliada : VARCHAR(180)
+    fecha_inicio : DATE
+    fecha_fin : DATE
+    estado : VARCHAR(40)
+    fecha_clausura : DATE
+    resultados : VARCHAR(MAX)
+  }
+
+  entity rsu_actividad {
+    pk(id_actividad) : BIGINT
+    --
+    fk(id_proyecto) : BIGINT
+    fecha : DATE
+    hora : VARCHAR(10)
+    tema : VARCHAR(180)
+    descripcion : VARCHAR(MAX)
+    duracion_horas : DECIMAL(5,2)
+    laboratorio_ambiente : VARCHAR(120)
+  }
+
+  entity rsu_participante {
+    pk(id_participante) : BIGINT
+    --
+    fk(id_proyecto) : BIGINT
+    fk(codigo_estudiante) : VARCHAR(20)
+    responsabilidad : VARCHAR(120)
+    horas_cumplidas : DECIMAL(6,2)
+  }
+
+  entity rsu_beneficiario {
+    pk(id_beneficiario) : BIGINT
+    --
+    fk(id_proyecto) : BIGINT
+    nombres : VARCHAR(150)
+    tipo_beneficiario : VARCHAR(120)
+    documento : VARCHAR(30)
+    taller_inscrito : VARCHAR(180)
+  }
+
+  entity rsu_asistencia {
+    pk(id_asistencia) : BIGINT
+    --
+    fk(id_actividad) : BIGINT
+    tipo_asistente : VARCHAR(40)
+    identificador : VARCHAR(80)
+    asistio : BIT
+    horas_reconocidas : DECIMAL(5,2)
+  }
+
+  entity rsu_evidencia {
+    pk(id_evidencia) : BIGINT
+    --
+    fk(id_proyecto) : BIGINT
+    tipo_evidencia : VARCHAR(80)
+    descripcion : VARCHAR(255)
+  }
+
+  entity rsu_concurso {
+    pk(id_concurso) : BIGINT
+    --
+    fk(id_proyecto) : BIGINT
+    nombre : VARCHAR(150)
+    criterios : VARCHAR(MAX)
+    fecha : DATE
+    ganadores : VARCHAR(MAX)
+  }
+}
+
+package "Objetos Perdidos" #FFF8DC {
+  entity clase_objeto {
+    pk(id_clase_objeto) : BIGINT
+    --
+    nombre_clase : VARCHAR(50) UNIQUE
+  }
+
+  entity facultades {
+    pk(id_facultad) : BIGINT
+    --
+    nombre_facultad : VARCHAR(100) UNIQUE
+  }
+
+  entity escuelas {
+    pk(id_escuela) : BIGINT
+    --
+    fk(id_facultad) : BIGINT
+    nombre_escuela : VARCHAR(100)
+  }
+
+  entity aulas {
+    pk(id_aula) : BIGINT
+    --
+    fk(id_escuela) : BIGINT
+    codigo_aula : VARCHAR(20) UNIQUE
+    descripcion : VARCHAR(150)
+  }
+
+  entity laboratorios {
+    pk(id_laboratorio) : BIGINT
+    --
+    fk(id_escuela) : BIGINT
+    codigo_laboratorio : VARCHAR(20) UNIQUE
+    descripcion : VARCHAR(150)
+  }
+
+  entity ambientes_generales {
+    pk(id_ambiente) : BIGINT
+    --
+    nombre_ambiente : VARCHAR(100)
+    tipo_ambiente : VARCHAR(50)
+  }
+
+  entity objetos {
+    pk(id_objeto) : BIGINT
+    --
+    codigo : VARCHAR(20) UNIQUE
+    nombre_objeto : VARCHAR(100)
+    descripcion : VARCHAR(300)
+    fk(id_aula) : BIGINT
+    fk(id_laboratorio) : BIGINT
+    fk(id_ambiente_general) : BIGINT
+    fecha_encontrado : DATE
+    persona_encontro : VARCHAR(120)
+    fk(id_clase_objeto) : BIGINT
+    estado : VARCHAR(20)
+  }
+
+  entity historial_objeto {
+    pk(id_historial) : BIGINT
+    --
+    fk(id_objeto) : BIGINT
+    fk(id_usuario) : BIGINT
+    fecha : DATETIME2
+    accion : VARCHAR(50)
+  }
+
+  entity entrega_objeto {
+    pk(id_entrega) : BIGINT
+    --
+    fk(id_objeto) : BIGINT UNIQUE
+    fk(id_usuario_entrego) : BIGINT
+    tipo_receptor : VARCHAR(30)
+    nombre_receptor : VARCHAR(100)
+    apellidos_receptor : VARCHAR(100)
+    documento_receptor : VARCHAR(20)
+    codigo_estudiante : VARCHAR(20)
+    telefono : VARCHAR(15)
+    email : VARCHAR(100)
+    fecha_entrega : DATETIME2
+  }
+}
+
+package "Admin / Sistema" #E8E8FF {
+  entity usuarios {
+    pk(id_usuario) : BIGINT
+    --
+    nombre : VARCHAR(50)
+    apellidos : VARCHAR(80)
+    tipo_usuario : VARCHAR(30)
+    codigo_alumno : VARCHAR(20)
+    documento : VARCHAR(20)
+    telefono : VARCHAR(15)
+    email : VARCHAR(100)
+  }
+
+  entity usuarios_login {
+    pk(id_login) : BIGINT
+    --
+    fk(id_usuario) : BIGINT
+    username : VARCHAR(50) UNIQUE
+    password_hash : VARCHAR(255)
+    activo : BIT
+  }
+
+  entity log_inicio_sesion {
+    pk(id_log) : BIGINT
+    --
+    fk(id_usuario) : BIGINT
+    fecha_ingreso : DATETIME2
+    ip_acceso : VARCHAR(50)
+  }
+
+  entity sistema_configuracion {
+    pk(clave) : VARCHAR(80)
+    --
+    valor : VARCHAR(255)
+  }
+}
+
+' ===== SISTA Relationships =====
+estudiante }o--|| apoderado
+estudiante ||--o{ matricula_curso
+estudiante ||--o{ historial_calificacion
+estudiante ||--o{ intervencion
+estudiante ||--o{ tutoria_estudiante_seguimiento
+estudiante ||--o{ tutoria_nota
+estudiante ||--o{ tutoria_citacion
+estudiante ||--o{ tutoria_entrevista
+estudiante ||--o{ tutoria_inasistencia
+estudiante ||--o{ tutoria_justificacion
+estudiante ||--o{ rsu_participante
+
+ciclo ||--o{ ciclo_curso
+curso ||--o{ ciclo_curso
+curso ||--o{ curso_docente
+curso ||--o{ historial_calificacion
+curso ||--o{ tutoria_nota
+curso ||--o{ tutoria_inasistencia
+curso ||--o{ tutoria_justificacion
+docente ||--o{ curso_docente
+docente ||--o{ tutoria_inasistencia
+docente ||--o{ tutoria_justificacion
+curso_docente ||--o{ matricula_curso
+matricula_curso ||--|| calificacion
+intervencion ||--o{ registro_seguimiento
+intervencion }o--|| tipo_intervencion
+
+' ===== RSU Relationships =====
+rsu_proyecto ||--o{ rsu_actividad
+rsu_proyecto ||--o{ rsu_participante
+rsu_proyecto ||--o{ rsu_beneficiario
+rsu_proyecto ||--o{ rsu_evidencia
+rsu_proyecto ||--o{ rsu_concurso
+rsu_actividad ||--o{ rsu_asistencia
+
+' ===== Objetos Perdidos Relationships =====
+facultades ||--o{ escuelas
+escuelas ||--o{ aulas
+escuelas ||--o{ laboratorios
+clase_objeto ||--o{ objetos
+objetos ||--o{ historial_objeto
+objetos ||--|| entrega_objeto
+aulas ||--o{ objetos
+laboratorios ||--o{ objetos
+ambientes_generales ||--o{ objetos
+
+' ===== Admin Relationships =====
+usuarios ||--o{ usuarios_login
+usuarios ||--o{ log_inicio_sesion
+usuarios ||--o{ historial_objeto
+usuarios ||--o{ entrega_objeto
+
+@enduml

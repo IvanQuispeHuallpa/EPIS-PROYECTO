@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSU - Responsabilidad Social Universitaria</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        /* Estilos personalizados para RSU */
+        .rsu-dual-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) 380px;
+            gap: 20px;
+            align-items: start;
+            margin-top: 15px;
+        }
+        @media (max-width: 1024px) {
+            .rsu-dual-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .rsu-main-table {
+            background: var(--upt-white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 20px;
+            overflow-x: auto;
+        }
+        .rsu-side-form {
+            background: var(--upt-white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 20px;
+            position: sticky;
+            top: calc(var(--topbar-h) + 15px);
+        }
+        .badge-activo {
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-clausurado {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-pendiente {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-rechazado {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-aprobado {
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-anulado {
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+        }
+        .badge-tab-count {
+            background: var(--upt-danger);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 999px;
+            font-size: 10px;
+            margin-left: 5px;
+            font-weight: bold;
+        }
+        /* Chat box UI */
+        .chat-container {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--upt-light);
+            display: flex;
+            flex-direction: column;
+            height: 350px;
+            margin-bottom: 12px;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-message {
+            background: var(--upt-white);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            max-width: 85%;
+            font-size: 13px;
+        }
+        .chat-message.tutor-msg {
+            border-left: 4px solid var(--module-primary);
+            align-self: flex-start;
+        }
+        .chat-message.alumno-msg {
+            border-right: 4px solid var(--upt-accent);
+            align-self: flex-end;
+            background: #fffbeb;
+        }
+        .chat-message strong {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 3px;
+        }
+        .chat-message p {
+            margin: 0;
+        }
+        .chat-message small {
+            display: block;
+            text-align: right;
+            font-size: 9px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+        .chat-input-bar {
+            display: flex;
+            border-top: 1px solid var(--line);
+            padding: 8px;
+            background: var(--upt-white);
+            border-radius: 0 0 var(--radius) var(--radius);
+        }
+        .chat-input-bar input {
+            flex: 1;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+        .chat-input-bar button {
+            background: var(--module-primary);
+            color: white;
+            border: 0;
+            border-radius: 6px;
+            padding: 6px 12px;
+            margin-left: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        /* Modal simple styles */
+        .rsu-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .rsu-modal.open {
+            display: flex;
+        }
+        .rsu-modal-content {
+            background: var(--upt-white);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            width: 90%;
+            max-width: 500px;
+            padding: 20px;
+            position: relative;
+        }
+        .rsu-modal-content h3 {
+            margin-top: 0;
+            color: var(--module-primary);
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 10px;
+        }
+        .rsu-modal-close {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--muted);
+            font-weight: bold;
+        }
+        .rsu-modal-close:hover {
+            color: var(--text);
+        }
+    </style>
+</head>
+<body class="theme-rsu">
+<div th:replace="layout/header :: header"></div>
+<div class="app-shell">
+    <div th:replace="layout/sidebar :: sidebar"></div>
+    <main class="content">
+        <section class="page-hero">
+            <div>
+                <span class="eyebrow">Gestión Social</span>
+                <h1>Responsabilidad Social Universitaria</h1>
+                <p th:text="${esAlumno} ? 'Mi proyecto asignado, observaciones de la tutora y reporte de avances.' : 'Gestione proyectos, planifique actividades, asigne alumnos y evalúe reportes de avances.'">Gestión de RSU</p>
+            </div>
+        </section>
+
+        <div class="message message-ok" th:if="${ok}" th:text="${ok}"></div>
+        <div class="message message-error" th:if="${error}" th:text="${error}"></div>
+
+        <!-- KPIs generales (Solo tutor/admin, o alumno con proyecto) -->
+        <section class="dashboard-stats" th:if="${!esAlumno or !#lists.isEmpty(proyectos)}">
+            <article class="kpi-card interactive-card" th:each="m : ${resumen}">
+                <div class="kpi-val" th:text="${m.value}">0</div>
+                <div class="kpi-lbl" th:text="${m.key}">Indicador</div>
+            </article>
+        </section>
+
+        <!-- ==================== VISTA DEL ALUMNO ==================== -->
+        <div th:if="${esAlumno}">
+            <!-- Mensaje si no tiene proyectos asignados -->
+            <div class="workbench-card" th:if="${#lists.isEmpty(proyectos)}" style="text-align:center; padding:40px; margin-top:20px">
+                <h2 style="color:var(--muted)">Sin Proyectos Asignados</h2>
+                <p>Actualmente no te encuentras registrado en ningún proyecto de RSU en el sistema.</p>
+                <p class="muted">Por favor, comunícate con la tutora o coordinador del módulo para que te integre a un proyecto activo.</p>
+            </div>
+
+            <!-- Si tiene proyectos asignados -->
+            <div th:each="p : ${proyectos}" style="margin-top:20px">
+                <div class="workbench-card" style="margin-bottom:20px; border-left: 5px solid var(--module-primary)">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap">
+                        <h2 style="margin:0" th:text="${p.nombre}">Nombre del Proyecto</h2>
+                        <div>
+                            <span th:class="${p.estado == 'ACTIVO'} ? 'badge-activo' : 'badge-clausurado'" th:text="${p.estado}">ACTIVO</span>
+                            <span class="badge" style="background:#bfdbfe; color:#1e3a8a" th:text="${p.tipo_proyecto}">TIPO</span>
+                        </div>
+                    </div>
+                    <p style="margin:10px 0" th:text="${p.objetivo}">Objetivo del proyecto...</p>
+                    <div class="grid grid-4" style="margin-top:15px; font-size:13px">
+                        <div><strong>Problema social:</strong> <span th:text="${p.problema_social}"></span></div>
+                        <div><strong>ODS vinculados:</strong> <span th:text="${p.ods}"></span></div>
+                        <div><strong>Responsable:</strong> <span th:text="${p.responsable}"></span></div>
+                        <div><strong>Fechas:</strong> <span th:text="${#dates.format(p.fecha_inicio, 'dd/MM/yyyy') + ' al ' + #dates.format(p.fecha_fin, 'dd/MM/yyyy')}"></span></div>
+                    </div>
+
+                    <!-- Si el proyecto está finalizado, mostrar reporte final -->
+                    <div th:if="${p.estado == 'CLAUSURADO'}" style="background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:15px; margin-top:15px">
+                        <h4 style="margin:0 0 5px 0; color:var(--upt-info)">PROYECTO CLAUSURADO - REPORTES Y RESULTADOS</h4>
+                        <p style="margin:0; font-size:13px"><strong>Fecha Clausura:</strong> <span th:text="${#dates.format(p.fecha_clausura, 'dd/MM/yyyy')}"></span></p>
+                        <p style="margin:5px 0 0 0; font-size:13px"><strong>Reporte final de resultados:</strong> <span th:text="${p.resultados}"></span></p>
+                    </div>
+                </div>
+
+                <!-- Layout dual para interacción de ese proyecto -->
+                <div class="rsu-dual-layout" th:if="${p.estado == 'ACTIVO'}">
+                    <!-- Izquierda: Conversación y Avances aprobados -->
+                    <div style="display:flex; flex-direction:column; gap:20px">
+                        <!-- Chat de Observaciones / Pedidos de Reporte -->
+                        <div class="rsu-main-table">
+                            <h3 style="margin-top:0">Observaciones y Pedidos de la Tutora</h3>
+                            <p class="muted" style="margin-top:-10px; font-size:12px">Utiliza este espacio para coordinar y responder a los pedidos de la tutora.</p>
+                            
+                            <div class="chat-container">
+                                <div class="chat-messages" th:id="'chat-box-' + ${p.id_proyecto}">
+                                    <div class="chat-message" th:each="msg : ${mensajesMap.get(p.id_proyecto)}"
+                                         th:classappend="${msg.remitente_rol == 'Tutor' or msg.remitente_rol == 'Administrador'} ? 'tutor-msg' : 'alumno-msg'">
+                                        <strong th:text="${msg.remitente + ' (' + msg.remitente_rol + ')'}">Tutora</strong>
+                                        <p th:text="${msg.mensaje}">Mensaje...</p>
+                                        <small th:text="${#dates.format(msg.fecha_envio, 'dd/MM/yyyy HH:mm')}">Hora</small>
+                                    </div>
+                                    <div th:if="${#lists.isEmpty(mensajesMap.get(p.id_proyecto))}" class="muted" style="text-align:center; padding-top:100px">
+                                        No hay mensajes registrados.
+                                    </div>
+                                </div>
+                                <form class="chat-input-bar" th:action="@{/rsu/mensaje}" method="post">
+                                    <input type="hidden" name="idProyecto" th:value="${p.id_proyecto}">
+                                    <input name="mensaje" placeholder="Escribe un mensaje o responde a la tutora..." required autocomplete="off">
+                                    <button type="submit">Enviar</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Mis Reportes Enviados y Estado -->
+                        <div class="rsu-main-table">
+                            <h3 style="margin-top:0">Mis Reportes de Avance Enviados</h3>
+                            <table class="compact-table">
+                                <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Tipo Evidencia</th>
+                                    <th>Reporte / Descripción</th>
+                                    <th>Estado</th>
+                                    <th>Retroalimentación Tutora</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="rep : ${reportesMap.get(p.id_proyecto)}">
+                                    <td th:text="${rep.fecha_envio != null ? #dates.format(rep.fecha_envio, 'dd/MM/yyyy HH:mm') : ''}"></td>
+                                    <td th:text="${rep.tipo_evidencia}"></td>
+                                    <td th:text="${rep.descripcion}"></td>
+                                    <td>
+                                        <span th:if="${rep.estado == 'PENDIENTE'}" class="badge-pendiente">Pendiente</span>
+                                        <span th:if="${rep.estado == 'APROBADO'}" class="badge-aprobado">Aprobado</span>
+                                        <span th:if="${rep.estado == 'RECHAZADO'}" class="badge-rechazado">Observado</span>
+                                    </td>
+                                    <td th:text="${rep.observacion_tutor}" class="muted"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reportesMap.get(p.id_proyecto))}">
+                                    <td colspan="5">No has enviado ningún reporte de avance todavía.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Evidencias Aprobadas en el Historial del Proyecto -->
+                        <div class="rsu-main-table">
+                            <h3 style="margin-top:0">Historial de Evidencias Aprobadas del Proyecto</h3>
+                            <table class="compact-table">
+                                <thead>
+                                <tr>
+                                    <th>Fecha Aprobación</th>
+                                    <th>Tipo Evidencia</th>
+                                    <th>Descripción de Actividad Realizada</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="evi : ${evidencias}" th:if="${((Number)evi.id_proyecto).longValue() == p.id_proyecto}">
+                                    <td th:text="${evi.fecha_registro != null ? #dates.format(evi.fecha_registro, 'dd/MM/yyyy HH:mm') : 'Automática'}"></td>
+                                    <td th:text="${evi.tipo_evidencia}"></td>
+                                    <td th:text="${evi.descripcion}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Derecha: Registrar Avance -->
+                    <div class="rsu-side-form">
+                        <h3 style="margin-top:0; color:var(--module-primary)">Subir Reporte de Avance</h3>
+                        <p class="muted" style="font-size:12px; margin-top:-10px">Informa a la tutora sobre las actividades que has realizado en el proyecto. Una vez aprobado, se subirá de forma oficial al historial.</p>
+                        
+                        <form class="form" th:action="@{/rsu/reporte}" method="post">
+                            <input type="hidden" name="idProyecto" th:value="${p.id_proyecto}">
+                            
+                            <label>Tipo de Evidencia / Avance</label>
+                            <select name="tipoEvidencia" required>
+                                <option value="Informe">Informe Escrito</option>
+                                <option value="Fotografia">Fotografía de Actividad</option>
+                                <option value="Video">Video Resumen</option>
+                                <option value="Lista de asistencia">Lista de Asistencia</option>
+                                <option value="Material didactico">Material Didáctico</option>
+                            </select>
+
+                            <label>Fecha de Registro</label>
+                            <input type="text" value="Fecha actual del sistema (Automática)" disabled style="background:#f1f5f9; color:#64748b">
+                            
+                            <label>Reporte de Avance (Lo que se hizo / Foto adjunta o Enlace)</label>
+                            <textarea name="descripcion" placeholder="Describe detalladamente las tareas ejecutadas..." required style="height:120px"></textarea>
+                            
+                            <button class="btn" type="submit" style="width:100%">Subir Reporte para Revisión</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VISTA DE LA TUTORA / ADMIN ==================== -->
+        <div th:unless="${esAlumno}">
+            <!-- Selector de Pestañas -->
+            <div class="tabs-container" style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap">
+                <button class="tab-btn active" onclick="switchRsuTab(event, 'tab-proyectos')">Proyectos</button>
+                <button class="tab-btn" onclick="switchRsuTab(event, 'tab-actividades')">Actividades Planificadas</button>
+                <button class="tab-btn" onclick="switchRsuTab(event, 'tab-participantes')">Alumnos Participantes</button>
+                <button class="tab-btn" onclick="switchRsuTab(event, 'tab-beneficiarios')">Beneficiarios Inscritos</button>
+                <button class="tab-btn" onclick="switchRsuTab(event, 'tab-asistencias')">Control de Asistencias</button>
+                <button class="tab-btn" onclick="switchRsuTab(event, 'tab-evidencias')">Evidencias e Hitos</button>
+                <button class="tab-btn" onclick="switchRsuTab(event, 'tab-reportes-revision')">
+                    Reportes por Aprobar
+                    <span class="badge-tab-count" th:if="${!#lists.isEmpty(reportesPendientes)}" th:text="${#lists.size(reportesPendientes)}">0</span>
+                </button>
+            </div>
+
+            <!-- Buscador Global para la pestaña activa -->
+            <div class="search-catalog-bar" style="margin-bottom:20px; display:flex; align-items:center; gap:10px">
+                <input type="text" id="rsuSearchInput" onkeyup="filterRsuActiveTable()" placeholder="Buscar en la tabla actual..." style="width:100%; max-width:400px; padding:10px 12px; border-radius:8px; border:1px solid var(--line)">
+            </div>
+
+            <!-- SECCIÓN 1: PROYECTOS -->
+            <div id="tab-proyectos" class="rsu-tab-content" style="display:block">
+                <div class="rsu-dual-layout">
+                    <!-- Left: Proyectos list -->
+                    <div class="rsu-main-table">
+                        <h3 style="margin-top:0">Proyectos RSU Registrados</h3>
+                        <table class="compact-table" id="table-proyectos">
+                            <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Tipo</th>
+                                <th>Responsable</th>
+                                <th>Inicio / Fin</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${proyectos}">
+                                <td style="font-weight:bold" th:text="${p.nombre}">Nombre</td>
+                                <td th:text="${p.tipo_proyecto}">Tipo</td>
+                                <td th:text="${p.responsable}">Responsable</td>
+                                <td th:text="${#dates.format(p.fecha_inicio, 'dd/MM/yyyy') + ' - ' + #dates.format(p.fecha_fin, 'dd/MM/yyyy')}">Fechas</td>
+                                <td>
+                                    <span th:class="${p.estado == 'ACTIVO'} ? 'badge-activo' : 'badge-clausurado'" th:text="${p.estado}">ACTIVO</span>
+                                </td>
+                                <td>
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                        <!-- Acciones para Proyectos Activos -->
+                                        <button th:if="${p.estado == 'ACTIVO'}" class="btn" style="padding:4px 8px; font-size:11px; background:#0f4c9a"
+                                                th:onclick="cargarProyectoEdicion([[${p.id_proyecto}]], [[${p.nombre}]], [[${p.tipo_proyecto}]], [[${p.objetivo}]], [[${p.problema_social}]], [[${p.ods}]], [[${p.responsable}]], [[${p.escuela_aliada}]], [[${p.fecha_inicio}]], [[${p.fecha_fin}]])">
+                                            Editar
+                                        </button>
+                                        <button th:if="${p.estado == 'ACTIVO'}" class="btn" style="padding:4px 8px; font-size:11px; background:var(--upt-warning)"
+                                                th:onclick="abrirModalClausura([[${p.id_proyecto}]], [[${p.nombre}]])">
+                                            Finalizar
+                                        </button>
+                                        <!-- Acción para Clausurado -->
+                                        <button th:if="${p.estado == 'CLAUSURADO'}" class="btn" style="padding:4px 8px; font-size:11px; background:#475569"
+                                                th:onclick="verReporteFinal([[${p.nombre}]], [[${p.fecha_clausura != null ? #dates.format(p.fecha_clausura, 'dd/MM/yyyy') : ''}]], [[${p.resultados}]])">
+                                            Ver Reporte Final
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(proyectos)}">
+                                <td colspan="6">No hay proyectos registrados.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Right: Formulario Crear/Editar -->
+                    <div class="rsu-side-form">
+                        <h3 id="form-proyecto-title" style="margin-top:0; color:var(--module-primary)">Registrar Proyecto RSU</h3>
+                        <form id="form-proyecto" class="form" th:action="@{/rsu/proyecto}" method="post">
+                            <input type="hidden" id="edit-id-proyecto" name="idProyecto">
+                            
+                            <label>Nombre del Proyecto</label>
+                            <input id="edit-nombre" name="nombre" required>
+                            
+                            <label>Tipo de Proyecto</label>
+                            <select id="edit-tipo" name="tipoProyecto">
+                                <option value="SERVICIO_SOCIAL_UNIVERSITARIO">Servicio Social Universitario</option>
+                                <option value="RESPONSABILIDAD_SOCIAL">Responsabilidad Social</option>
+                                <option value="VOLUNTARIADO">Voluntariado</option>
+                                <option value="GPS_ALUMNI">GPS Alumni</option>
+                            </select>
+                            
+                            <label>Objetivo General</label>
+                            <textarea id="edit-objetivo" name="objetivo" required style="height:60px"></textarea>
+                            
+                            <label>Problema Social Atendido</label>
+                            <textarea id="edit-problema" name="problemaSocial" required style="height:60px"></textarea>
+                            
+                            <label>ODS Vinculados</label>
+                            <input id="edit-ods" name="ods" placeholder="Ej. ODS 4, ODS 10" required>
+                            
+                            <label>Responsable</label>
+                            <input id="edit-responsable" name="responsable" required>
+                            
+                            <label>Unidad EPIS responsable</label>
+                            <input id="edit-escuela" name="escuelaAliada" value="EPIS">
+                            
+                            <div class="grid grid-2">
+                                <div>
+                                    <label>Fecha Inicio</label>
+                                    <input id="edit-fecha-inicio" type="date" name="fechaInicio" required>
+                                </div>
+                                <div>
+                                    <label>Fecha Fin</label>
+                                    <input id="edit-fecha-fin" type="date" name="fechaFin" required>
+                                </div>
+                            </div>
+                            
+                            <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px">
+                                <button id="btn-submit-proyecto" class="btn" type="submit">Guardar y Habilitar</button>
+                                <button id="btn-cancel-edit" class="btn" type="button" style="background:#e2e8f0; color:#475569; display:none" onclick="cancelarEdicionProyecto()">
+                                    Cancelar Edición
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 2: ACTIVIDADES -->
+            <div id="tab-actividades" class="rsu-tab-content" style="display:none">
+                <div class="rsu-dual-layout">
+                    <div class="rsu-main-table">
+                        <h3 style="margin-top:0">Talleres y Actividades Planificadas</h3>
+                        <table class="compact-table" id="table-actividades">
+                            <thead>
+                            <tr>
+                                <th>Proyecto</th>
+                                <th>Fecha / Hora</th>
+                                <th>Tema</th>
+                                <th>Descripción</th>
+                                <th>Ambiente / Duración</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="a : ${actividades}" th:style="${a.estado == 'ANULADO'} ? 'opacity: 0.6; text-decoration: line-through; background-color: #fafafa;' : ''">
+                                    <td style="font-weight:bold" th:text="${a.proyecto}">Proyecto</td>
+                                    <td th:text="${#dates.format(a.fecha, 'dd/MM/yyyy') + ' ' + a.hora}">Fecha/Hora</td>
+                                    <td th:text="${a.tema}">Tema</td>
+                                    <td th:text="${a.descripcion}">Descripción</td>
+                                    <td th:text="${a.laboratorio_ambiente + ' (' + a.duracion_horas + ' hrs)'}">Ambiente</td>
+                                    <td>
+                                        <span th:if="${a.estado == 'ANULADO'}" class="badge-anulado">Anulado</span>
+                                        <a th:if="${a.estado != 'ANULADO'}" th:href="@{/rsu/actividad/anular/{id}(id=${a.id_actividad})}" onclick="return confirm('¿Está seguro de anular esta actividad?')" style="color:var(--upt-danger); font-weight:bold">&times; Anular</a>
+                                    </td>
+                                </tr>
+                            <tr th:if="${#lists.isEmpty(actividades)}">
+                                <td colspan="6">No hay actividades planificadas.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="rsu-side-form">
+                        <h3 style="margin-top:0; color:var(--module-primary)">Planificar Actividad / Taller</h3>
+                        <form class="form" th:action="@{/rsu/actividad}" method="post">
+                            <label>Proyecto RSU Activo</label>
+                            <select name="idProyecto" required>
+                                <option value="">Seleccione proyecto...</option>
+                                <option th:each="p : ${proyectos}" th:if="${p.estado == 'ACTIVO'}" th:value="${p.id_proyecto}" th:text="${p.nombre}"></option>
+                            </select>
+                            
+                            <div class="grid grid-2">
+                                <div>
+                                    <label>Fecha</label>
+                                    <input type="date" name="fecha" required>
+                                </div>
+                                <div>
+                                    <label>Hora</label>
+                                    <input type="time" name="hora" required>
+                                </div>
+                            </div>
+                            
+                            <label>Tema del Taller</label>
+                            <input name="tema" required>
+                            
+                            <label>Cronograma / Tareas</label>
+                            <textarea name="descripcion" placeholder="Describa la sesión..." required style="height:80px"></textarea>
+                            
+                            <div class="grid grid-2">
+                                <div>
+                                    <label>Duración (Horas)</label>
+                                    <input type="number" step="0.5" name="duracionHoras" required>
+                                </div>
+                                <div>
+                                    <label>Ambiente / Lab</label>
+                                    <input name="laboratorioAmbiente" required>
+                                </div>
+                            </div>
+                            
+                            <button class="btn" type="submit" style="width:100%">Planificar Sesión</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 3: PARTICIPANTES -->
+            <div id="tab-participantes" class="rsu-tab-content" style="display:none">
+                <div class="rsu-dual-layout">
+                    <div class="rsu-main-table">
+                        <h3 style="margin-top:0">Alumnos Integrados a Proyectos</h3>
+                        <table class="compact-table" id="table-participantes">
+                            <thead>
+                            <tr>
+                                <th>Proyecto</th>
+                                <th>Código</th>
+                                <th>Estudiante</th>
+                                <th>Responsabilidad</th>
+                                <th>Horas Cumplidas</th>
+                                <th>Control de 30h</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="pa : ${participantes}" th:style="${pa.estado == 'ANULADO'} ? 'opacity: 0.6; text-decoration: line-through; background-color: #fafafa;' : ''">
+                                <td th:text="${pa.proyecto}">Proyecto</td>
+                                <td th:text="${pa.codigo_estudiante}">Código</td>
+                                <td style="font-weight:bold" th:text="${pa.apellidos + ', ' + pa.nombres}">Estudiante</td>
+                                <td th:text="${pa.responsabilidad}">Responsabilidad</td>
+                                <td th:text="${pa.horas_cumplidas}">Horas</td>
+                                <td>
+                                    <span th:if="${pa.control_horas == 'CUMPLE'}" class="badge-aprobado" th:text="${pa.control_horas}">CUMPLE</span>
+                                    <span th:if="${pa.control_horas == 'PENDIENTE'}" class="badge-pendiente" th:text="${pa.control_horas}">PENDIENTE</span>
+                                    <span th:if="${pa.control_horas == 'NO APLICA'}" class="badge-clausurado" th:text="${pa.control_horas}">NO APLICA</span>
+                                </td>
+                                <td>
+                                    <span th:if="${pa.estado == 'ANULADO'}" class="badge-anulado">Anulado</span>
+                                    <a th:if="${pa.estado != 'ANULADO'}" th:href="@{/rsu/participante/anular/{id}(id=${pa.id_participante})}" onclick="return confirm('¿Está seguro de anular la asignación de este participante?')" style="color:var(--upt-danger); font-weight:bold">&times; Anular</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(participantes)}">
+                                <td colspan="7">No hay alumnos registrados.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="rsu-side-form">
+                        <h3 style="margin-top:0; color:var(--module-primary)">Integrar Alumno al Proyecto</h3>
+                        <p class="muted" style="font-size:12px; margin-top:-10px">Asocie un estudiante de la institución al proyecto y defina su rol inicial.</p>
+                        <form class="form" th:action="@{/rsu/participante}" method="post">
+                            <label>Proyecto RSU Activo</label>
+                            <select name="idProyecto" required>
+                                <option value="">Seleccione proyecto...</option>
+                                <option th:each="p : ${proyectos}" th:if="${p.estado == 'ACTIVO'}" th:value="${p.id_proyecto}" th:text="${p.nombre}"></option>
+                            </select>
+                            
+                            <label>Alumno Registrado en el Sistema</label>
+                            <select name="codigoEstudiante" required>
+                                <option value="">Seleccione estudiante...</option>
+                                <option th:each="e : ${estudiantes}" th:value="${e.codigo}" th:text="${e.codigo + ' - ' + e.nombre}"></option>
+                            </select>
+                            
+                            <label>Responsabilidad / Rol</label>
+                            <select name="responsabilidad">
+                                <option value="Charlista/Expositor">Charlista / Expositor</option>
+                                <option value="Apoyo Tecnico">Apoyo Técnico</option>
+                                <option value="Logistica y Publicidad">Logística y Publicidad</option>
+                                <option value="Control y Asistencia">Control de Asistencia</option>
+                                <option value="Coordinador de Alumnos">Coordinador de Alumnos</option>
+                            </select>
+                            
+                            <label>Horas Iniciales Reconocidas</label>
+                            <input type="number" step="0.5" name="horasCumplidas" value="0" required>
+                            
+                            <button class="btn" type="submit" style="width:100%">Asociar Estudiante</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 4: BENEFICIARIOS -->
+            <div id="tab-beneficiarios" class="rsu-tab-content" style="display:none">
+                <div class="rsu-dual-layout">
+                    <div class="rsu-main-table">
+                        <h3 style="margin-top:0">Beneficiarios Registrados</h3>
+                        <table class="compact-table" id="table-beneficiarios">
+                            <thead>
+                            <tr>
+                                <th>Proyecto</th>
+                                <th>Nombre Completo</th>
+                                <th>Tipo Beneficiario</th>
+                                <th>Documento</th>
+                                <th>Taller Inscrito</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="b : ${beneficiarios}" th:style="${b.estado == 'ANULADO'} ? 'opacity: 0.6; text-decoration: line-through; background-color: #fafafa;' : ''">
+                                <td th:text="${b.proyecto}">Proyecto</td>
+                                <td style="font-weight:bold" th:text="${b.nombres}">Nombres</td>
+                                <td th:text="${b.tipo_beneficiario}">Tipo</td>
+                                <td th:text="${b.documento}">Documento</td>
+                                <td th:text="${b.taller_inscrito}">Taller</td>
+                                <td>
+                                    <span th:if="${b.estado == 'ANULADO'}" class="badge-anulado">Anulado</span>
+                                    <a th:if="${b.estado != 'ANULADO'}" th:href="@{/rsu/beneficiario/anular/{id}(id=${b.id_beneficiario})}" onclick="return confirm('¿Está seguro de anular esta inscripción de beneficiario?')" style="color:var(--upt-danger); font-weight:bold">&times; Anular</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(beneficiarios)}">
+                                <td colspan="6">No hay beneficiarios registrados.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="rsu-side-form">
+                        <h3 style="margin-top:0; color:var(--module-primary)">Registrar Beneficiario / Taller</h3>
+                        <form class="form" th:action="@{/rsu/beneficiario}" method="post">
+                            <label>Proyecto RSU Activo</label>
+                            <select name="idProyecto" required>
+                                <option value="">Seleccione proyecto...</option>
+                                <option th:each="p : ${proyectos}" th:if="${p.estado == 'ACTIVO'}" th:value="${p.id_proyecto}" th:text="${p.nombre}"></option>
+                            </select>
+                            
+                            <label>Nombres Completos</label>
+                            <input name="nombres" required>
+                            
+                            <label>Tipo Beneficiario</label>
+                            <select name="tipoBeneficiario">
+                                <option value="Escolar">Escolar (Colegio)</option>
+                                <option value="Comunidad General">Comunidad General</option>
+                                <option value="Docente Institucion Aliada">Docente Institución Aliada</option>
+                                <option value="Egresado / Graduado">Egresado / Graduado</option>
+                            </select>
+                            
+                            <label>Documento de Identidad (Opcional)</label>
+                            <input name="documento">
+                            
+                            <label>Taller / Temática Inscrita</label>
+                            <input name="tallerInscrito" placeholder="Ej. Robótica Básica">
+                            
+                            <button class="btn" type="submit" style="width:100%">Registrar Inscripción</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 5: ASISTENCIAS -->
+            <div id="tab-asistencias" class="rsu-tab-content" style="display:none">
+                <div class="rsu-dual-layout">
+                    <div class="rsu-main-table">
+                        <h3 style="margin-top:0">Control de Asistencias a Talleres</h3>
+                        <table class="compact-table" id="table-asistencias">
+                            <thead>
+                            <tr>
+                                <th>Proyecto</th>
+                                <th>Actividad</th>
+                                <th>Tipo</th>
+                                <th>Identificador (Código/DNI)</th>
+                                <th>Asistió</th>
+                                <th>Horas Reconocidas</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${asistencias}">
+                                <td th:text="${a.proyecto}">Proyecto</td>
+                                <td th:text="${a.tema}">Actividad</td>
+                                <td th:text="${a.tipo_asistente}">Tipo</td>
+                                <td style="font-weight:bold" th:text="${a.identificador}">Identificador</td>
+                                <td>
+                                    <span class="badge" th:classappend="${a.asistio} ? ' badge-ok' : ' badge-warn'" th:text="${a.asistio} ? 'Si' : 'No'"></span>
+                                </td>
+                                <td th:text="${a.horas_reconocidas}">Horas</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(asistencias)}">
+                                <td colspan="6">No hay asistencias registradas.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="rsu-side-form">
+                        <h3 style="margin-top:0; color:var(--module-primary)">Registrar Asistencia</h3>
+                        <form class="form" th:action="@{/rsu/asistencia}" method="post">
+                            <label>Taller / Actividad Activa</label>
+                            <select name="idActividad" required>
+                                <option value="">Seleccione sesión...</option>
+                                <option th:each="a : ${actividades}" th:if="${a.estado_proyecto == 'ACTIVO' and a.estado != 'ANULADO'}" th:value="${a.id_actividad}" th:text="${a.proyecto + ' - ' + a.tema}"></option>
+                            </select>
+                            
+                            <label>Tipo Asistente</label>
+                            <select name="tipoAsistente">
+                                <option value="ESTUDIANTE">ESTUDIANTE (Alumno EPIS)</option>
+                                <option value="BENEFICIARIO">BENEFICIARIO (Tallerista)</option>
+                            </select>
+                            
+                            <label>Identificador (Código o DNI)</label>
+                            <input name="identificador" placeholder="Código estudiante o nombres" required>
+                            
+                            <label>¿Asistió?</label>
+                            <select name="asistio">
+                                <option value="true">Sí, asistió</option>
+                                <option value="false">No asistió</option>
+                            </select>
+                            
+                            <label>Horas Reconocidas en esta sesión</label>
+                            <input type="number" step="0.5" name="horasReconocidas" value="1" required>
+                            
+                            <button class="btn" type="submit" style="width:100%">Registrar Asistencia</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 6: EVIDENCIAS -->
+            <div id="tab-evidencias" class="rsu-tab-content" style="display:none">
+                <div class="rsu-dual-layout">
+                    <div style="display:flex; flex-direction:column; gap:20px">
+                        <!-- Evidencias registradas -->
+                        <div class="rsu-main-table">
+                            <h3 style="margin-top:0">Evidencias e Informes de Progreso Aprobados</h3>
+                            <table class="compact-table" id="table-evidencias">
+                                <thead>
+                                <tr>
+                                    <th>Proyecto</th>
+                                    <th>Fecha Registro</th>
+                                    <th>Tipo Evidencia</th>
+                                    <th>Reporte de Actividades / Detalle</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="e : ${evidencias}" th:style="${e.estado == 'ANULADO'} ? 'opacity: 0.6; text-decoration: line-through; background-color: #fafafa;' : ''">
+                                    <td th:text="${e.proyecto}">Proyecto</td>
+                                    <td th:text="${e.fecha_registro != null ? #dates.format(e.fecha_registro, 'dd/MM/yyyy HH:mm') : ''}">Fecha</td>
+                                    <td th:text="${e.tipo_evidencia}">Tipo</td>
+                                    <td style="font-weight:600" th:text="${e.descripcion}">Detalle</td>
+                                    <td>
+                                        <span th:if="${e.estado == 'ANULADO'}" class="badge-anulado">Anulado</span>
+                                        <a th:if="${e.estado != 'ANULADO'}" th:href="@{/rsu/evidencia/anular/{id}(id=${e.id_evidencia})}" onclick="return confirm('¿Está seguro de anular esta evidencia?')" style="color:var(--upt-danger); font-weight:bold">&times; Anular</a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(evidencias)}">
+                                    <td colspan="5">No hay evidencias registradas en el historial.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Concursos y Evaluaciones -->
+                        <div class="rsu-main-table">
+                            <h3 style="margin-top:0">Concursos y Evaluaciones de Impacto</h3>
+                            <table class="compact-table" id="table-concursos">
+                                <thead>
+                                <tr>
+                                    <th>Proyecto</th>
+                                    <th>Nombre Concurso</th>
+                                    <th>Criterios de Evaluación</th>
+                                    <th>Fecha</th>
+                                    <th>Ganadores / Resultados</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="c : ${concursos}" th:style="${c.estado == 'ANULADO'} ? 'opacity: 0.6; text-decoration: line-through; background-color: #fafafa;' : ''">
+                                    <td th:text="${c.proyecto}">Proyecto</td>
+                                    <td style="font-weight:bold" th:text="${c.nombre}">Concurso</td>
+                                    <td th:text="${c.criterios}">Criterios</td>
+                                    <td th:text="${#dates.format(c.fecha, 'dd/MM/yyyy')}">Fecha</td>
+                                    <td th:text="${c.ganadores}">Ganadores</td>
+                                    <td>
+                                        <span th:if="${c.estado == 'ANULADO'}" class="badge-anulado">Anulado</span>
+                                        <a th:if="${c.estado != 'ANULADO'}" th:href="@{/rsu/concurso/anular/{id}(id=${c.id_concurso})}" onclick="return confirm('¿Está seguro de anular este concurso/evaluación?')" style="color:var(--upt-danger); font-weight:bold">&times; Anular</a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(concursos)}">
+                                    <td colspan="6">No hay concursos registrados.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <!-- Formularios Derecha (Evidencia, Concurso, Mensaje) -->
+                    <div style="display:flex; flex-direction:column; gap:20px">
+                        <!-- Formulario de Evidencia -->
+                        <div class="rsu-side-form" style="position:static">
+                            <h3 style="margin-top:0; color:var(--module-primary)">Subir Reporte Directo (Evidencia)</h3>
+                            <form class="form" th:action="@{/rsu/evidencia}" method="post">
+                                <label>Proyecto RSU Activo</label>
+                                <select name="idProyecto" required>
+                                    <option value="">Seleccione proyecto...</option>
+                                    <option th:each="p : ${proyectos}" th:if="${p.estado == 'ACTIVO'}" th:value="${p.id_proyecto}" th:text="${p.nombre}"></option>
+                                </select>
+                                
+                                <label>Tipo de Evidencia</label>
+                                <select name="tipoEvidencia">
+                                    <option value="Informe">Informe Escrito</option>
+                                    <option value="Fotografia">Fotografía de Actividad</option>
+                                    <option value="Video">Video o Enlace</option>
+                                    <option value="Lista de asistencia">Lista de Asistencia</option>
+                                    <option value="Material didactico">Material Didáctico</option>
+                                </select>
+                                
+                                <label>Fecha de Registro</label>
+                                <input type="text" value="Automática por el sistema" disabled style="background:#f1f5f9; color:#64748b">
+                                
+                                <label>Descripción de Tareas / Evidencia</label>
+                                <textarea name="descripcion" required style="height:60px"></textarea>
+                                
+                                <button class="btn" type="submit" style="width:100%">Guardar Evidencia</button>
+                            </form>
+                        </div>
+
+                        <!-- Formulario de Mensaje/Observación para Alumnos -->
+                        <div class="rsu-side-form" style="position:static">
+                            <h3 style="margin-top:0; color:var(--upt-info)">Dejar Observación o Pedido</h3>
+                            <p class="muted" style="font-size:12px; margin-top:-10px">Escribe un aviso, observación o pide un informe al grupo de alumnos del proyecto.</p>
+                            <form class="form" th:action="@{/rsu/mensaje}" method="post">
+                                <label>Proyecto Activo</label>
+                                <select name="idProyecto" required>
+                                    <option value="">Seleccione proyecto...</option>
+                                    <option th:each="p : ${proyectos}" th:if="${p.estado == 'ACTIVO'}" th:value="${p.id_proyecto}" th:text="${p.nombre}"></option>
+                                </select>
+                                
+                                <label>Mensaje / Pedido de Reporte</label>
+                                <textarea name="mensaje" placeholder="Ej: Por favor, suban las fotos de la última sesión antes del viernes..." required style="height:70px"></textarea>
+                                
+                                <button class="btn" type="submit" style="width:100%; background:var(--upt-info)">Enviar a los Alumnos</button>
+                            </form>
+                        </div>
+
+                        <!-- Formulario de Concurso -->
+                        <div class="rsu-side-form" style="position:static">
+                            <h3 style="margin-top:0; color:var(--module-primary)">Concurso / Evaluación</h3>
+                            <form class="form" th:action="@{/rsu/concurso}" method="post">
+                                <label>Proyecto RSU Activo</label>
+                                <select name="idProyecto" required>
+                                    <option value="">Seleccione proyecto...</option>
+                                    <option th:each="p : ${proyectos}" th:if="${p.estado == 'ACTIVO'}" th:value="${p.id_proyecto}" th:text="${p.nombre}"></option>
+                                </select>
+                                
+                                <label>Nombre del Concurso / Hito</label>
+                                <input name="nombre" required placeholder="Ej: Concurso de Prototipos Web">
+                                
+                                <label>Criterios de Evaluación</label>
+                                <input name="criterios" required placeholder="Ej: Innovación, Funcionalidad">
+                                
+                                <div class="grid grid-2">
+                                    <div>
+                                        <label>Fecha</label>
+                                        <input type="date" name="fecha" required>
+                                    </div>
+                                    <div>
+                                        <label>Ganadores / Resultados</label>
+                                        <input name="ganadores" required placeholder="Ej: Grupo 3 - Primer Puesto">
+                                    </div>
+                                </div>
+                                
+                                <button class="btn" type="submit" style="width:100%">Registrar Concurso</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 7: REPORTES PENDIENTES DE REVISIÓN -->
+            <div id="tab-reportes-revision" class="rsu-tab-content" style="display:none">
+                <div class="rsu-main-table">
+                    <h3 style="margin-top:0">Reportes de Avance de Alumnos por Revisar y Aprobar</h3>
+                    <p class="muted" style="margin-top:-10px; font-size:12px">Los alumnos suben estos reportes. Al aprobarlos, se integrarán automáticamente en el Historial de Evidencias oficial del proyecto.</p>
+                    
+                    <table class="compact-table" id="table-reportes-revision">
+                        <thead>
+                        <tr>
+                            <th>Proyecto</th>
+                            <th>Alumno</th>
+                            <th>Fecha Envío</th>
+                            <th>Tipo Evidencia</th>
+                            <th>Descripción / Contenido del Reporte</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="rep : ${reportesPendientes}">
+                            <td th:text="${rep.proyecto}">Proyecto</td>
+                            <td style="font-weight:bold" th:text="${rep.apellidos + ', ' + rep.nombres + ' (' + rep.codigo_estudiante + ')'}">Alumno</td>
+                            <td th:text="${rep.fecha_envio != null ? #dates.format(rep.fecha_envio, 'dd/MM/yyyy HH:mm') : ''}">Fecha</td>
+                            <td th:text="${rep.tipo_evidencia}">Tipo</td>
+                            <td th:text="${rep.descripcion}">Contenido</td>
+                            <td>
+                                <div style="display:flex; gap:6px">
+                                    <form th:action="@{/rsu/reporte/aprobar}" method="post" onsubmit="return confirm('¿Aprobar este reporte e incorporarlo oficialmente a las evidencias del proyecto?')">
+                                        <input type="hidden" name="idReporte" th:value="${rep.id_reporte}">
+                                        <button class="btn" type="submit" style="padding:4px 8px; font-size:11px; background:var(--upt-success)">Aprobar</button>
+                                    </form>
+                                    <button class="btn" style="padding:4px 8px; font-size:11px; background:var(--upt-danger)" th:onclick="abrirModalObservarReporte([[${rep.id_reporte}]])">
+                                        Observar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(reportesPendientes)}">
+                            <td colspan="6" style="text-align:center; padding:30px" class="muted">No hay reportes de alumnos pendientes de revisión.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODALES ==================== -->
+        <!-- Modal 1: Clausura del Proyecto -->
+        <div id="modal-clausura" class="rsu-modal">
+            <div class="rsu-modal-content">
+                <span class="rsu-modal-close" onclick="cerrarModalClausura()">&times;</span>
+                <h3>Dar por Finalizado Proyecto RSU</h3>
+                <p id="clausura-project-name" style="font-weight:bold; margin-top:-5px; color:var(--muted)">Nombre del Proyecto</p>
+                <form class="form" th:action="@{/rsu/proyecto/clausurar}" method="post">
+                    <input type="hidden" id="clausura-id-proyecto" name="idProyecto">
+                    
+                    <label>Fecha de Clausura (Automática por Defecto)</label>
+                    <input type="date" name="fechaClausura" id="clausura-fecha" required>
+                    
+                    <label>Reporte Final de Resultados / Logros del Proyecto</label>
+                    <textarea name="resultados" placeholder="Ingrese el reporte final detallado de los logros alcanzados..." required style="height:120px"></textarea>
+                    
+                    <button class="btn" type="submit" style="width:100%; margin-top:12px; background:var(--upt-danger)">Finalizar y Clausurar Proyecto</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal 2: Observar/Rechazar Reporte de Avance -->
+        <div id="modal-observar" class="rsu-modal">
+            <div class="rsu-modal-content">
+                <span class="rsu-modal-close" onclick="cerrarModalObservarReporte()">&times;</span>
+                <h3>Observar Reporte de Avance</h3>
+                <p class="muted" style="margin-top:-5px; font-size:12px">Ingrese una retroalimentación para el alumno indicando por qué se rechaza o qué debe corregir.</p>
+                <form class="form" th:action="@{/rsu/reporte/rechazar}" method="post">
+                    <input type="hidden" id="observar-id-reporte" name="idReporte">
+                    
+                    <label>Observaciones / Correcciones Requeridas</label>
+                    <textarea name="observacion" placeholder="Detalle los ajustes que el alumno debe realizar..." required style="height:120px"></textarea>
+                    
+                    <button class="btn" type="submit" style="width:100%; margin-top:12px; background:var(--upt-danger)">Enviar Observaciones</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal 3: Ver Reporte Final de un Proyecto Clausurado -->
+        <div id="modal-ver-reporte" class="rsu-modal">
+            <div class="rsu-modal-content">
+                <span class="rsu-modal-close" onclick="cerrarModalVerReporte()">&times;</span>
+                <h3>Reporte Final de Proyecto Clausurado</h3>
+                <h4 id="ver-reporte-proj-name" style="margin:5px 0; color:var(--muted)">Proyecto</h4>
+                <div style="margin-top:15px; font-size:14px; line-height:1.5">
+                    <p><strong>Fecha de Finalización:</strong> <span id="ver-reporte-fecha"></span></p>
+                    <p><strong>Resultados y Logros Finales:</strong></p>
+                    <div id="ver-reporte-resultados" style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--line); white-space:pre-wrap"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+<div th:replace="layout/footer :: footer"></div>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    // 1. Selector de Pestañas
+    function switchRsuTab(event, tabId) {
+        // Ocultar todos los contenidos de pestaña
+        const contents = document.querySelectorAll('.rsu-tab-content');
+        contents.forEach(div => div.style.display = 'none');
+        
+        // Mostrar la pestaña seleccionada
+        const activeDiv = document.getElementById(tabId);
+        if (activeDiv) {
+            activeDiv.style.display = 'block';
+        }
+        
+        // Actualizar estados de botones de pestaña
+        const buttons = document.querySelectorAll('.tabs-container .tab-btn');
+        buttons.forEach(btn => {
+            btn.classList.remove('active');
+            // reset custom inline styles if any
+        });
+        
+        event.currentTarget.classList.add('active');
+        
+        // Limpiar el buscador
+        document.getElementById('rsuSearchInput').value = '';
+        filterRsuActiveTable();
+    }
+
+    // 2. Cargar Proyecto en Formulario de Edición (Lado Derecho)
+    function cargarProyectoEdicion(id, nombre, tipo, objetivo, problema, ods, responsable, escuela, fechaInicio, fechaFin) {
+        document.getElementById('form-proyecto-title').textContent = 'Editar Proyecto RSU';
+        document.getElementById('form-proyecto').action = '/rsu/proyecto/editar';
+        
+        document.getElementById('edit-id-proyecto').value = id;
+        document.getElementById('edit-nombre').value = nombre;
+        document.getElementById('edit-tipo').value = tipo;
+        document.getElementById('edit-objetivo').value = objetivo;
+        document.getElementById('edit-problema').value = problema;
+        document.getElementById('edit-ods').value = ods;
+        document.getElementById('edit-responsable').value = responsable;
+        document.getElementById('edit-escuela').value = escuela;
+        
+        // Formatear fechas si vienen en formato ISO u otro
+        if (fechaInicio) document.getElementById('edit-fecha-inicio').value = fechaInicio.split('T')[0];
+        if (fechaFin) document.getElementById('edit-fecha-fin').value = fechaFin.split('T')[0];
+        
+        document.getElementById('btn-submit-proyecto').textContent = 'Actualizar Proyecto';
+        document.getElementById('btn-cancel-edit').style.display = 'block';
+        
+        // Hacer scroll suave hacia el formulario en móviles
+        document.querySelector('.rsu-side-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarEdicionProyecto() {
+        document.getElementById('form-proyecto-title').textContent = 'Registrar Proyecto RSU';
+        document.getElementById('form-proyecto').action = '/rsu/proyecto';
+        
+        document.getElementById('edit-id-proyecto').value = '';
+        document.getElementById('form-proyecto').reset();
+        
+        document.getElementById('btn-submit-proyecto').textContent = 'Guardar y Habilitar';
+        document.getElementById('btn-cancel-edit').style.display = 'none';
+    }
+
+    // 3. Modales de Control
+    function abrirModalClausura(id, nombre) {
+        document.getElementById('clausura-id-proyecto').value = id;
+        document.getElementById('clausura-project-name').textContent = nombre;
+        
+        // Rellenar fecha de clausura por defecto con la fecha de hoy
+        const hoy = new Date().toISOString().split('T')[0];
+        document.getElementById('clausura-fecha').value = hoy;
+        
+        document.getElementById('modal-clausura').classList.add('open');
+    }
+    
+    function cerrarModalClausura() {
+        document.getElementById('modal-clausura').classList.remove('open');
+    }
+
+    function abrirModalObservarReporte(idReporte) {
+        document.getElementById('observar-id-reporte').value = idReporte;
+        document.getElementById('modal-observar').classList.add('open');
+    }
+    
+    function cerrarModalObservarReporte() {
+        document.getElementById('modal-observar').classList.remove('open');
+    }
+
+    function verReporteFinal(nombre, fechaClausura, resultados) {
+        document.getElementById('ver-reporte-proj-name').textContent = nombre;
+        document.getElementById('ver-reporte-fecha').textContent = fechaClausura || 'No especificada';
+        document.getElementById('ver-reporte-resultados').textContent = resultados || 'Sin resultados registrados.';
+        document.getElementById('modal-ver-reporte').classList.add('open');
+    }
+
+    function cerrarModalVerReporte() {
+        document.getElementById('modal-ver-reporte').classList.remove('open');
+    }
+
+    // 4. Buscador Global Inteligente para la pestaña activa
+    function filterRsuActiveTable() {
+        const query = document.getElementById('rsuSearchInput').value.toLowerCase();
+        
+        // Identificar qué pestaña está activa
+        let activeTabContent = null;
+        const contents = document.querySelectorAll('.rsu-tab-content');
+        contents.forEach(div => {
+            if (div.style.display === 'block') {
+                activeTabContent = div;
+            }
+        });
+        
+        if (!activeTabContent) return;
+        
+        // Buscar todas las tablas dentro de la pestaña activa
+        const tables = activeTabContent.querySelectorAll('table');
+        tables.forEach(table => {
+            const rows = table.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                // Si la fila es la del mensaje "No hay registros", ignorar
+                if (row.cells.length === 1 && row.cells[0].getAttribute('colspan')) {
+                    return;
+                }
+                const text = row.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+
+    // Hacer scroll automático al final en el chat de alumnos
+    document.addEventListener("DOMContentLoaded", () => {
+        const chatBoxes = document.querySelectorAll('.chat-messages');
+        chatBoxes.forEach(box => {
+            box.scrollTop = box.scrollHeight;
+        });
+
+        // Validación de rango de fechas del proyecto
+        const projForm = document.getElementById('form-proyecto');
+        if (projForm) {
+            projForm.addEventListener('submit', function(event) {
+                const fInicio = document.getElementById('edit-fecha-inicio').value;
+                const fFin = document.getElementById('edit-fecha-fin').value;
+                if (fInicio && fFin) {
+                    const dInicio = new Date(fInicio);
+                    const dFin = new Date(fFin);
+                    if (dFin < dInicio) {
+                        alert('Error: La fecha de finalización del proyecto no puede ser anterior a la fecha de inicio.');
+                        event.preventDefault();
+                    }
+                }
+            });
+        }
+    });
+</script>
+</body>
+</html>

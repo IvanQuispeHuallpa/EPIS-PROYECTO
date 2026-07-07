@@ -1,0 +1,106 @@
+@startuml APIUsuarios_ClassDiagram
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam classBorderColor #333333
+skinparam classHeaderBackgroundColor #F0F0F0
+hide empty members
+
+title Users API - Diagrama de Clases
+
+package "Controller" {
+    class UsuarioRestController {
+        + listarUsuarios() ResponseEntity
+        + obtenerUsuario(Long) ResponseEntity
+        + obtenerPorUsername(String) ResponseEntity
+        + crearUsuario(Usuario) ResponseEntity
+        + actualizarUsuario(Long, Usuario) ResponseEntity
+        + eliminarUsuario(Long) ResponseEntity
+        + toggleLogin(Long) ResponseEntity
+        + autenticar(AuthRequest) ResponseEntity
+    }
+}
+
+package "Service" {
+    class UsuarioService {
+        - UsuarioRepository usuarioRepo
+        - UsuarioLoginRepository loginRepo
+        - BCryptPasswordEncoder encoder
+        + listarTodos() List<Usuario>
+        + buscarPorId(Long) Usuario
+        + buscarPorUsername(String) UsuarioLogin
+        + crear(Usuario, String, String) Usuario
+        + actualizar(Long, Usuario, String, String) Usuario
+        + eliminar(Long) void
+        + toggleLogin(Long) UsuarioLogin
+        + autenticar(String, String) Usuario
+        - validarCampos(Usuario) void
+        - validarUnicidad(Usuario) void
+    }
+}
+
+package "Repositories" {
+    interface UsuarioRepository {
+        + findAllByOrderByApellidosAscNombreAsc() List<Usuario>
+        + findById(Long) Optional<Usuario>
+        + findByEmail(String) Optional<Usuario>
+        + findByDocumento(String) Optional<Usuario>
+        + findByCodigoAlumno(String) Optional<Usuario>
+        + existsByEmail(String) boolean
+        + existsByDocumento(String) boolean
+        + existsByCodigoAlumno(String) boolean
+        + existsByEmailAndIdNot(String, Long) boolean
+        + existsByDocumentoAndIdNot(String, Long) boolean
+        + existsByCodigoAlumnoAndIdNot(String, Long) boolean
+        + save(Usuario) Usuario
+        + delete(Usuario) void
+    }
+    interface UsuarioLoginRepository {
+        + findByUsername(String) Optional<UsuarioLogin>
+        + existsByUsername(String) boolean
+        + save(UsuarioLogin) UsuarioLogin
+        + delete(UsuarioLogin) void
+    }
+}
+
+package "Entities" {
+    class Usuario {
+        - Long id
+        - String nombre
+        - String apellidos
+        - String tipoUsuario
+        - String codigoAlumno
+        - String documento
+        - String telefono
+        - String email
+        - UsuarioLogin login
+        + getNombreCompleto() String
+        + getRolEtiqueta() String
+    }
+    class UsuarioLogin {
+        - Long id
+        - Usuario usuario
+        - String username
+        - String passwordHash
+        - boolean activo
+    }
+}
+
+package "Seguridad" {
+    class SecurityConfig {
+        + securityFilterChain(HttpSecurity) SecurityFilterChain
+        + passwordEncoder() PasswordEncoder
+        + userDetailsService() UserDetailsService
+    }
+    class ApiKeyAuthFilter {
+        + doFilterInternal(...) void
+    }
+}
+
+UsuarioRestController --> UsuarioService : consume
+UsuarioService --> UsuarioRepository : JPA
+UsuarioService --> UsuarioLoginRepository : JPA
+UsuarioLogin --> Usuario : 1:1
+
+@enduml

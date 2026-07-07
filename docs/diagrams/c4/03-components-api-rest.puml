@@ -1,0 +1,64 @@
+@startuml APIRest_Components
+!include <C4/C4_Component>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component - EPIS Data API (port 8089 HTTPS)
+
+System_Boundary(api_rest, "EPIS Data API") {
+    Boundary(api_layer, "API Layer") {
+        Component(ctrl, "ObjetoRestController", "RestController", "/api/** - Objetos, entregas, catalogos, estadisticas")
+    }
+
+    Boundary(business, "Business Layer") {
+        Component(objSvc, "ObjetoService", "Service", "CRUD objetos, ciclo de vida, evidencias, historial")
+        Component(catSvc, "CatalogoService", "Service", "Catalogos: clases, aulas, laboratorios, ambientes")
+        Component(usrSvc, "UsuarioService", "Service", "CRUD usuarios + login + validacion")
+    }
+
+    Boundary(data, "Data Layer") {
+        Component(objRepo, "ObjetoRepository", "Repository", "JPA")
+        Component(entRepo, "EntregaObjetoRepository", "Repository", "JPA")
+        Component(hisRepo, "HistorialObjetoRepository", "Repository", "JPA")
+        Component(eviRepo, "ObjetoEvidenciaRepository", "Repository", "JPA")
+        Component(claRepo, "ClaseObjetoRepository", "Repository", "JPA")
+        Component(usrRepo, "UsuarioRepository", "Repository", "JPA")
+        Component(loginRepo, "UsuarioLoginRepository", "Repository", "JPA")
+        Component(logRepo, "LogInicioSesionRepository", "Repository", "JPA")
+        Component(aulaRepo, "AulaRepository", "Repository", "JPA")
+        Component(labRepo, "LaboratorioRepository", "Repository", "JPA")
+        Component(ambRepo, "AmbienteGeneralRepository", "Repository", "JPA")
+        Component(escRepo, "EscuelaRepository", "Repository", "JPA")
+    }
+
+    Boundary(security, "Security") {
+        Component(secCfg, "SecurityConfig", "Configuration", "Form login + API Key filter")
+        Component(apiKey, "ApiKeyAuthFilter", "Filter", "X-API-KEY header auth")
+        Component(errHandler, "GlobalExceptionHandler", "ControllerAdvice", "Manejo errores global")
+    }
+}
+
+System_Ext(bd, "MySQL", "epis")
+System_Ext(objetos, "Objetos Microservice", "Consume API via RestTemplate")
+
+Rel(objetos, ctrl, "Llamadas REST", "HTTPS + X-API-KEY")
+Rel(ctrl, objSvc, "consume")
+Rel(ctrl, catSvc, "consume")
+Rel(ctrl, usrSvc, "consume")
+
+Rel(objSvc, objRepo, "JPA")
+Rel(objSvc, entRepo, "JPA")
+Rel(objSvc, hisRepo, "JPA")
+Rel(objSvc, eviRepo, "JPA")
+Rel(catSvc, claRepo, "JPA")
+Rel(catSvc, aulaRepo, "JPA")
+Rel(catSvc, labRepo, "JPA")
+Rel(catSvc, ambRepo, "JPA")
+Rel(catSvc, escRepo, "JPA")
+Rel(usrSvc, usrRepo, "JPA")
+Rel(usrSvc, loginRepo, "JPA")
+Rel(usrSvc, logRepo, "JPA")
+
+SHOW_LEGEND()
+@enduml

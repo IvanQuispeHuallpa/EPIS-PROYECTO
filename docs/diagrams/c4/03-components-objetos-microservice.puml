@@ -1,0 +1,48 @@
+@startuml Objetos_Components
+!include <C4/C4_Component>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component - Objetos Microservice (port 8088)
+
+System_Boundary(objetos, "Objetos Microservice") {
+    Boundary(presentation, "Capa Presentacion") {
+        Component(ctrl, "ObjetoController", "Controller", "Thymeleaf: listas, formularios, entregas, historial")
+    }
+
+    Boundary(business, "Business Layer") {
+        Component(objSvc, "ObjetoService", "Service", "Logica objetos perdidos (sin BD local)")
+        Component(catSvc, "CatalogoService", "Service", "Catalogos remotos via ApiClient")
+        Component(usrSvc, "UsuarioService", "Service", "Busqueda usuario remoto via ApiClient")
+    }
+
+    Boundary(integration, "Integracion") {
+        Component(apiClient, "ApiClient", "Component", "RestTemplate wrapper para APIs externas")
+    }
+
+    Boundary(config, "Configuracion") {
+        Component(secCfg, "SecurityConfig", "Configuration", "permitAll() + CSRF disabled")
+        Component(appCfg, "AppConfig", "Configuration", "RestTemplate bean + X-API-KEY interceptor")
+        Component(webCfg, "WebMvcConfig", "Configuration", "Sirve /uploads/**")
+    }
+}
+
+System_Ext(apiRest, "EPIS Data API", "HTTPS 8089")
+System_Ext(apiUsuarios, "Users API", "HTTPS 8091")
+System_Ext(browser, "Navegador", "Iframe desde monolith")
+
+Rel(browser, ctrl, "HTTP", "8088")
+Rel(ctrl, objSvc, "consume")
+Rel(ctrl, catSvc, "consume")
+Rel(ctrl, usrSvc, "consume")
+
+Rel(objSvc, apiClient, "consume")
+Rel(catSvc, apiClient, "consume")
+Rel(usrSvc, apiClient, "consume")
+
+Rel(apiClient, apiRest, "RestTemplate + X-API-KEY", "HTTPS")
+Rel(apiClient, apiUsuarios, "RestTemplate + X-API-KEY", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

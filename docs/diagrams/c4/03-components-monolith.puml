@@ -1,0 +1,81 @@
+@startuml Monolith_Components
+!include <C4/C4_Component>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component - EPIS Monolith (port 8087)
+
+Person(usuario, "Usuario", "Navegador")
+
+System_Boundary(monolith, "EPIS Monolith") {
+    Boundary(presentation, "Capa Presentacion") {
+        Component(home, "HomeController", "Controller", "/, /login, /dashboard")
+        Component(tutoria, "TutoriaController", "Controller", "/tutoria/**")
+        Component(sista, "SistaController", "Controller", "/tutoria/sista/**")
+        Component(rsu, "RsuController", "Controller", "/rsu/**")
+        Component(embed, "ObjetosEmbedController", "Controller", "/objetos-embed (iframe)")
+    }
+
+    Boundary(business, "Capa Negocio") {
+        Component(tutoriaSvc, "TutoriaService", "Service", "JdbcTemplate - Seguimiento, citacion, inasistencia")
+        Component(sistaSvc, "SistaMigradoService", "Service", "JdbcTemplate - SISTA CRUD")
+        Component(rsuSvc, "RsuService", "Service", "JdbcTemplate - RSU proyectos/actividades")
+        Component(usrSvc, "UsuarioService", "Service", "Usuario CRUD + login management")
+        Component(dashSvc, "DashboardService", "Service", "Estadisticas dashboard (JdbcTemplate)")
+        Component(notifSvc, "NotificationService", "Service", "Email via JavaMailSender")
+    }
+
+    Boundary(data, "Capa Datos") {
+        Component(usrRepo, "UsuarioRepository", "Repository", "JPA - usuarios")
+        Component(loginRepo, "UsuarioLoginRepository", "Repository", "JPA - usuarios_login")
+        Component(logRepo, "LogInicioSesionRepository", "Repository", "JPA - log_inicio_sesion")
+        Component(sistaRepo, "SistaRegistroRepository", "Repository", "JPA - sista_registros")
+    }
+
+    Boundary(security, "Seguridad") {
+        Component(secCfg, "SecurityConfig", "Configuration", "SecurityFilterChain, BCrypt")
+        Component(loginProt, "LoginProtectionService", "Service", "Brute-force throttling (5 intentos)")
+        Component(loginFilt, "LoginProtectionFilter", "Filter", "OncePerRequestFilter - captcha + rate-limit")
+        Component(captcha, "CaptchaService", "Service", "Captcha de suma simple")
+        Component(accountFilt, "AccountStatusFilter", "Filter", "Session invalida si cuenta desactivada")
+    }
+
+    Boundary(schedule, "Scheduling") {
+        Component(scheduler, "AlertaInasistenciaScheduler", "Scheduled", "Alertas cada 8/14/20 hrs")
+    }
+
+    Component(globalAdv, "GlobalControllerAdvice", "ControllerAdvice", "Expone modulosSistema a todas las vistas")
+    Component(webCfg, "WebMvcConfig", "Configuration", "Sirve /uploads/**")
+}
+
+System_Ext(bd, "MySQL", "epis")
+System_Ext(emailSrv, "SMTP Server")
+
+Rel(usuario, home, "Accede", "HTTP")
+Rel(usuario, tutoria, "Navega", "HTTP")
+Rel(usuario, sista, "Navega", "HTTP")
+Rel(usuario, rsu, "Navega", "HTTP")
+
+Rel(home, dashSvc, "consume")
+Rel(tutoria, tutoriaSvc, "consume")
+Rel(sista, sistaSvc, "consume")
+Rel(rsu, rsuSvc, "consume")
+
+Rel(tutoriaSvc, bd, "JdbcTemplate", "3306")
+Rel(sistaSvc, bd, "JdbcTemplate", "3306")
+Rel(rsuSvc, bd, "JdbcTemplate", "3306")
+Rel(dashSvc, bd, "JdbcTemplate", "3306")
+Rel(usrSvc, usrRepo, "JPA")
+Rel(usrSvc, loginRepo, "JPA")
+Rel(usrSvc, logRepo, "JPA")
+Rel(sistaSvc, sistaRepo, "JPA")
+
+Rel(notifSvc, emailSrv, "SMTP", "587")
+Rel(scheduler, tutoriaSvc, "consume")
+Rel(scheduler, notifSvc, "envia alertas")
+
+Rel(embed, objetos, "iframe", "HTTP 8088")
+
+SHOW_LEGEND()
+@enduml

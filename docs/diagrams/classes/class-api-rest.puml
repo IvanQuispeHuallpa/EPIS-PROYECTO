@@ -1,0 +1,238 @@
+@startuml APIRest_ClassDiagram
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam classBorderColor #333333
+skinparam classHeaderBackgroundColor #F0F0F0
+hide empty members
+
+title EPIS Data API - Diagrama de Clases
+
+package "Controller" {
+    class ObjetoRestController {
+        + listarObjetos(...) ResponseEntity
+        + obtenerObjeto(Long) ResponseEntity
+        + registrarObjeto(...) ResponseEntity
+        + actualizarObjeto(...) ResponseEntity
+        + confirmarObjeto(Long) ResponseEntity
+        + rechazarObjeto(...) ResponseEntity
+        + solicitarObjeto(Long) ResponseEntity
+        + aceptarSolicitud(Long) ResponseEntity
+        + uploadFoto(...) ResponseEntity
+        + listarEntregas() ResponseEntity
+        + registrarEntrega(...) ResponseEntity
+        + anularEntrega(...) ResponseEntity
+        + listarHistorial(...) ResponseEntity
+        + estadisticas() ResponseEntity
+        + listarCatalogos(...) ResponseEntity
+    }
+}
+
+package "Services" {
+    class ObjetoService {
+        - ObjetoRepository objetoRepo
+        - EntregaObjetoRepository entregaRepo
+        - HistorialObjetoRepository historialRepo
+        - ObjetoEvidenciaRepository evidenciaRepo
+        + registrar(Objeto) Objeto
+        + actualizar(Objeto) Objeto
+        + confirmar(Long) Objeto
+        + rechazar(Long, String) Objeto
+        + solicitar(Long, Usuario) Objeto
+        + aceptarSolicitud(Long) Objeto
+        + registrarEntrega(...) EntregaObjeto
+        + anularEntrega(...) void
+        + listarFiltrado(...) List<Objeto>
+        + uploadFoto(...) ObjetoEvidencia
+    }
+    class CatalogoService {
+        - ClaseObjetoRepository claseRepo
+        - AulaRepository aulaRepo
+        - LaboratorioRepository labRepo
+        - AmbienteGeneralRepository ambRepo
+        - EscuelaRepository escRepo
+        + listarClases() List<ClaseObjeto>
+        + listarAulas() List<Aula>
+        + listarLaboratorios() List<Laboratorio>
+        + listarAmbientes() List<AmbienteGeneral>
+        + listarEscuelas() List<Escuela>
+    }
+    class UsuarioService {
+        - UsuarioRepository usuarioRepo
+        - UsuarioLoginRepository loginRepo
+        - LogInicioSesionRepository logRepo
+        - BCryptPasswordEncoder encoder
+        + listarUsuarios(...) List<Usuario>
+        + crearUsuario(...) Usuario
+        + actualizarUsuario(...) Usuario
+        + eliminarUsuario(Long) void
+        + usuarioActual() Usuario
+    }
+}
+
+package "Repositories" {
+    interface ObjetoRepository {
+        + findAll() List<Objeto>
+        + findById(Long) Optional<Objeto>
+        + save(Objeto) Objeto
+        + filtrar(...) List<Objeto>
+        + filtrarPublicos(...) List<Objeto>
+    }
+    interface EntregaObjetoRepository {
+        + findAllByOrderByFechaEntregaDesc() List<EntregaObjeto>
+        + save(EntregaObjeto) EntregaObjeto
+    }
+    interface HistorialObjetoRepository { }
+    interface ObjetoEvidenciaRepository { }
+    interface ClaseObjetoRepository { }
+    interface AulaRepository { }
+    interface LaboratorioRepository { }
+    interface AmbienteGeneralRepository { }
+    interface EscuelaRepository { }
+    interface UsuarioRepository {
+        + findAll() List<Usuario>
+        + save(Usuario) Usuario
+        + filtrarUsuarios(...) Page<Usuario>
+    }
+    interface UsuarioLoginRepository {
+        + findByUsername(String) Optional<UsuarioLogin>
+        + save(UsuarioLogin) UsuarioLogin
+    }
+    interface LogInicioSesionRepository { }
+}
+
+package "Entities" as ENTITIES {
+    class Objeto {
+        - Long idObjeto
+        - String codigo
+        - String nombreObjeto
+        - String descripcion
+        - Aula aula
+        - Laboratorio laboratorio
+        - AmbienteGeneral ambienteGeneral
+        - Date fechaEncontrado
+        - String personaEncontro
+        - ClaseObjeto claseObjeto
+        - String estado
+        - Usuario usuarioReporto
+        - Usuario usuarioConfirmo
+        - Usuario usuarioSolicitante
+        - Date fechaSolicitud
+    }
+    class EntregaObjeto {
+        - Long idEntrega
+        - Objeto objeto
+        - Usuario usuarioEntrego
+        - String tipoReceptor
+        - String nombreReceptor
+        - String apellidosReceptor
+        - String documentoReceptor
+        - String codigoEstudiante
+        - String telefono
+        - String email
+        - Date fechaEntrega
+        - boolean anulada
+        - String motivoAnulacion
+    }
+    class HistorialObjeto {
+        - Long idHistorial
+        - Objeto objeto
+        - Usuario usuario
+        - Date fecha
+        - String accion
+        - String detalle
+    }
+    class ObjetoEvidencia {
+        - Long idEvidencia
+        - Objeto objeto
+        - EntregaObjeto entrega
+        - Usuario usuario
+        - String tipo
+        - String rutaArchivo
+        - String nombreArchivo
+        - Date fechaSubida
+    }
+    class ClaseObjeto {
+        - Long idClaseObjeto
+        - String nombreClase
+    }
+    class Aula {
+        - Long idAula
+        - Escuela escuela
+        - String codigoAula
+        - String descripcion
+    }
+    class Laboratorio {
+        - Long idLaboratorio
+        - Escuela escuela
+        - String codigoLaboratorio
+        - String descripcion
+    }
+    class AmbienteGeneral {
+        - Long idAmbiente
+        - String nombreAmbiente
+        - String tipoAmbiente
+    }
+    class Escuela {
+        - Long idEscuela
+        - Facultad facultad
+        - String nombreEscuela
+    }
+    class Facultad {
+        - Long idFacultad
+        - String nombreFacultad
+    }
+    class Usuario {
+        - Long idUsuario
+        - String nombre
+        - String apellidos
+        - String tipoUsuario
+        - String codigoAlumno
+        - String documento
+        - String telefono
+        - String email
+    }
+    class UsuarioLogin {
+        - Long idLogin
+        - Usuario usuario
+        - String username
+        - String passwordHash
+        - boolean activo
+    }
+}
+
+' Relationships
+ObjetoRestController --> ObjetoService
+ObjetoRestController --> CatalogoService
+ObjetoRestController --> UsuarioService
+
+ObjetoService --> ObjetoRepository
+ObjetoService --> EntregaObjetoRepository
+ObjetoService --> HistorialObjetoRepository
+ObjetoService --> ObjetoEvidenciaRepository
+CatalogoService --> ClaseObjetoRepository
+CatalogoService --> AulaRepository
+CatalogoService --> LaboratorioRepository
+CatalogoService --> AmbienteGeneralRepository
+CatalogoService --> EscuelaRepository
+UsuarioService --> UsuarioRepository
+UsuarioService --> UsuarioLoginRepository
+UsuarioService --> LogInicioSesionRepository
+
+Objeto --> ClaseObjeto : M:1
+Objeto --> Aula : M:1
+Objeto --> Laboratorio : M:1
+Objeto --> AmbienteGeneral : M:1
+Objeto --> Usuario : reporto/confirmo/solicitante
+EntregaObjeto --> Objeto : 1:1
+EntregaObjeto --> Usuario : entrego
+HistorialObjeto --> Objeto : M:1
+HistorialObjeto --> Usuario : M:1
+ObjetoEvidencia --> Objeto : M:1
+Aula --> Escuela : M:1
+Laboratorio --> Escuela : M:1
+Escuela --> Facultad : M:1
+UsuarioLogin --> Usuario : 1:1
+
+@enduml

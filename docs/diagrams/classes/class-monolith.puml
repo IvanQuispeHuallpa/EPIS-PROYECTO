@@ -1,0 +1,228 @@
+@startuml Monolith_ClassDiagram
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam classBorderColor #333333
+skinparam classHeaderBackgroundColor #F0F0F0
+hide empty members
+
+title EPIS Monolith - Diagrama de Clases
+
+package "Controllers" as CONTROLLERS {
+    class HomeController {
+        + login() String
+        + dashboard(Model) String
+        + accesoDenegado() String
+    }
+    class TutoriaController {
+        + index(Model) String
+        + seguimiento(Model) String
+        + citacion(...) String
+        + entrevista(...) String
+        + inasistencia(...) String
+        + justificacion(...) String
+        + charla(...) String
+        + comunicado(...) String
+        + calificaciones(...) String
+    }
+    class SistaController {
+        + index(Model) String
+        + estudiantes(Model) String
+        + estudianteFicha(...) String
+        + docentes(Model) String
+        + apoderados(Model) String
+        + intervenciones(Model) String
+        + intervencionForm(...) String
+    }
+    class RsuController {
+        + index(Model) String
+        + proyectos(...) String
+        + actividades(...) String
+        + participantes(...) String
+        + beneficiarios(...) String
+        + asistencias(...) String
+        + evidencias(...) String
+        + concursos(...) String
+        + reportes(...) String
+    }
+    class ObjetosEmbedController {
+        + embed(Model) String
+    }
+}
+
+package "Services" as SERVICES {
+    class TutoriaService {
+        - JdbcTemplate jdbc
+        + listarSeguimiento() List<Map>
+        + registrarSeguimiento(...) void
+        + listarCitaciones() List<Map>
+        + listarEntrevistas() List<Map>
+        + listarInasistencias() List<Map>
+        + listarJustificaciones() List<Map>
+        + listarCharlas() List<Map>
+        + listarComunicados() List<Map>
+        + listarCalificaciones(...) List<Map>
+    }
+    class SistaMigradoService {
+        - JdbcTemplate jdbc
+        + listarEstudiantes() List<Map>
+        + obtenerFichaAcademica(...) Map
+        + listarDocentes() List<Map>
+        + listarApoderados() List<Map>
+        + listarIntervenciones() List<Map>
+        + crudApoderado(...) void
+        + crudIntervencion(...) void
+    }
+    class RsuService {
+        - JdbcTemplate jdbc
+        + listarProyectos() List<Map>
+        + listarActividades() List<Map>
+        + listarParticipantes() List<Map>
+        + listarBeneficiarios() List<Map>
+        + listarAsistencias() List<Map>
+        + listarEvidencias() List<Map>
+        + listarConcursos() List<Map>
+        + crudProyecto(...) void
+        + crudActividad(...) void
+    }
+    class UsuarioService {
+        - UsuarioRepository usuarioRepo
+        - UsuarioLoginRepository loginRepo
+        - BCryptPasswordEncoder encoder
+        + listarUsuarios() List<Usuario>
+        + guardarUsuario(Usuario) void
+        + actualizarUsuario(Usuario) void
+        + eliminarUsuario(Long) void
+        + cambiarEstadoLogin(...) void
+    }
+    class DashboardService {
+        - JdbcTemplate jdbc
+        + obtenerEstadisticas() Map
+        + obtenerActividadReciente() List<Map>
+    }
+    class NotificationService {
+        - JavaMailSender mailSender
+        + enviarCorreo(String, String, String) void
+        + enviarAlertaInasistencia(...) void
+    }
+}
+
+package "Repositories" as REPOS {
+    interface UsuarioRepository {
+        + findAll() List<Usuario>
+        + findById(Long) Optional<Usuario>
+        + save(Usuario) Usuario
+        + delete(Usuario) void
+    }
+    interface UsuarioLoginRepository {
+        + findByUsername(String) Optional<UsuarioLogin>
+        + save(UsuarioLogin) UsuarioLogin
+        + delete(UsuarioLogin) void
+    }
+    interface LogInicioSesionRepository {
+        + save(LogInicioSesion) LogInicioSesion
+        + deleteByUsuario(Usuario) void
+    }
+    interface SistaRegistroRepository {
+        + findAll() List<SistaRegistro>
+        + findById(Long) Optional<SistaRegistro>
+        + save(SistaRegistro) SistaRegistro
+        + delete(SistaRegistro) void
+    }
+}
+
+package "Entities" as ENTITIES {
+    class Usuario {
+        - Long idUsuario
+        - String nombre
+        - String apellidos
+        - String tipoUsuario
+        - String codigoAlumno
+        - String documento
+        - String telefono
+        - String email
+        - UsuarioLogin login
+        + getNombreCompleto() String
+    }
+    class UsuarioLogin {
+        - Long idLogin
+        - Usuario usuario
+        - String username
+        - String passwordHash
+        - boolean activo
+    }
+    class LogInicioSesion {
+        - Long idLog
+        - Usuario usuario
+        - Date fechaIngreso
+        - String ipAcceso
+    }
+    class SistaRegistro {
+        - Long id
+        - String titulo
+        - String descripcion
+        - String estado
+        - boolean activo
+    }
+}
+
+package "Seguridad" as SECURITY {
+    class SecurityConfig {
+        + securityFilterChain(HttpSecurity) SecurityFilterChain
+        + passwordEncoder() PasswordEncoder
+        + userDetailsService() UserDetailsService
+    }
+    class LoginProtectionService {
+        - Map<String, LoginAttempt> attempts
+        + isBlocked(String) boolean
+        + registerFailed(String) void
+        + registerSuccess(String) void
+    }
+    class LoginProtectionFilter {
+        + doFilterInternal(...) void
+    }
+    class CaptchaService {
+        + generarCaptcha(HttpSession) Captcha
+        + validarCaptcha(HttpSession, int) boolean
+    }
+    class AccountStatusFilter {
+        + doFilterInternal(...) void
+    }
+    class GlobalControllerAdvice {
+        + agregarModulos(Model) void
+    }
+    class WebMvcConfig {
+        + addResourceHandlers(...) void
+    }
+    class AlertaInasistenciaScheduler {
+        + verificarInasistencias() void
+    }
+}
+
+' Relationships
+TutoriaController --> TutoriaService : consume
+SistaController --> SistaMigradoService : consume
+RsuController --> RsuService : consume
+HomeController --> DashboardService : consume
+HomeController --> NotificationService : consume
+ObjetosEmbedController --> UsuarioService : consume
+
+UsuarioService --> UsuarioRepository : JPA
+UsuarioService --> UsuarioLoginRepository : JPA
+UsuarioService --> LogInicioSesionRepository : JPA
+SistaMigradoService --> SistaRegistroRepository : JPA
+
+UsuarioLogin --> Usuario : 1:1
+LogInicioSesion --> Usuario : M:1
+UsuarioLogin --> UsuarioLoginRepository : persisted by
+Usuario --> UsuarioRepository : persisted by
+
+AlertaInasistenciaScheduler --> TutoriaService : consulta
+AlertaInasistenciaScheduler --> NotificationService : envia
+
+HomeController --> SecurityConfig : uses
+LoginProtectionFilter --> LoginProtectionService : uses
+LoginProtectionFilter --> CaptchaService : uses
+
+@enduml

@@ -1,0 +1,201 @@
+@startuml ObjetosMicro_ClassDiagram
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam classBorderColor #333333
+skinparam classHeaderBackgroundColor #F0F0F0
+hide empty members
+
+title Objetos Microservice - Diagrama de Clases
+
+package "Controller" {
+    class ObjetoController {
+        + listaObjetos(Model, ...) String
+        + nuevoObjeto(Model) String
+        + guardarObjeto(...) String
+        + editarObjeto(Long, Model) String
+        + actualizarObjeto(...) String
+        + pendientes(Model) String
+        + confirmarObjeto(Long) String
+        + rechazarObjeto(...) String
+        + solicitarObjeto(Long) String
+        + aceptarSolicitud(Long) String
+        + listaEntregas(Model) String
+        + nuevaEntrega(Long, Model) String
+        + guardarEntrega(...) String
+        + anularEntrega(...) String
+        + historial(Model) String
+        - sessionUsuario() Usuario
+    }
+}
+
+package "Services" {
+    class ObjetoService {
+        - ApiClient apiClient
+        + listar(...) List<Objeto>
+        + obtenerPorId(Long) Objeto
+        + registrar(...) Objeto
+        + actualizar(...) Objeto
+        + confirmar(Long) Objeto
+        + rechazar(Long, String) Objeto
+        + solicitar(Long, Usuario) Objeto
+        + aceptarSolicitud(Long) Objeto
+        + registrarEntrega(...) EntregaObjeto
+        + anularEntrega(...) void
+        + listarHistorial(Long) List<HistorialObjeto>
+    }
+    class CatalogoService {
+        - ApiClient apiClient
+        + listarClases() List<ClaseObjeto>
+        + listarAulas() List<Aula>
+        + listarLaboratorios() List<Laboratorio>
+        + listarAmbientes() List<AmbienteGeneral>
+    }
+    class UsuarioService {
+        - ApiClient apiClient
+        + buscarPorEmail(String) Usuario
+    }
+}
+
+package "Integracion" {
+    class ApiClient {
+        - RestTemplate restTemplate
+        + listarObjetos(...) List<Objeto>
+        + obtenerObjeto(Long) Objeto
+        + crearObjeto(...) Objeto
+        + actualizarObjeto(...) Objeto
+        + confirmarObjeto(Long) Objeto
+        + rechazarObjeto(...) Objeto
+        + solicitarObjeto(Long) Objeto
+        + aceptarSolicitud(Long) Objeto
+        + listarEntregas() List<EntregaObjeto>
+        + crearEntrega(...) EntregaObjeto
+        + anularEntrega(...) void
+        + listarHistorial(Long) List<HistorialObjeto>
+        + listarClases() List<ClaseObjeto>
+        + listarAulas() List<Aula>
+        + listarLaboratorios() List<Laboratorio>
+        + listarAmbientes() List<AmbienteGeneral>
+        + getUsuarioByUsername(String) Usuario
+        + getUsuarioById(Long) Usuario
+        - safeList(...) List
+    }
+}
+
+package "Model (DTOs)" as MODELS {
+    class Objeto {
+        - Long idObjeto
+        - String codigo
+        - String nombreObjeto
+        - String descripcion
+        - Aula aula
+        - Laboratorio laboratorio
+        - AmbienteGeneral ambienteGeneral
+        - Date fechaEncontrado
+        - String personaEncontro
+        - ClaseObjeto claseObjeto
+        - String estado
+        - Usuario usuarioReporto
+        - Usuario usuarioConfirmo
+        - Date fechaReporte
+        - Date fechaPublicacion
+        - Usuario usuarioSolicitante
+        - Date fechaSolicitud
+        + isPendienteConfirmacion() boolean
+        + isNoEntregado() boolean
+        + isEntregado() boolean
+        + isRechazado() boolean
+        + getUbicacionTexto() String
+    }
+    class EntregaObjeto {
+        - Long idEntrega
+        - Objeto objeto
+        - Usuario usuarioEntrego
+        - String tipoReceptor
+        - String nombreReceptor, apellidosReceptor
+        - String documentoReceptor
+        - String codigoEstudiante
+        - String telefono, email
+        - Date fechaEntrega
+        - boolean anulada
+    }
+    class HistorialObjeto {
+        - Long idHistorial
+        - Objeto objeto
+        - Usuario usuario
+        - Date fecha
+        - String accion
+        - String detalle
+    }
+    class ObjetoEvidencia {
+        - Long idEvidencia
+        - Objeto objeto
+        - EntregaObjeto entrega
+        - Usuario usuario
+        - String tipo
+        - String rutaArchivo
+        - String nombreArchivo
+        - Date fechaSubida
+    }
+    class ClaseObjeto {
+        - Long idClaseObjeto
+        - String nombreClase
+    }
+    class Aula {
+        - Long idAula
+        - Escuela escuela
+        - String codigoAula
+        - String descripcion
+    }
+    class Laboratorio {
+        - Long idLaboratorio
+        - Escuela escuela
+        - String codigoLaboratorio
+        - String descripcion
+    }
+    class AmbienteGeneral {
+        - Long idAmbiente
+        - String nombreAmbiente
+        - String tipoAmbiente
+    }
+    class Escuela {
+        - Long idEscuela
+        - Facultad facultad
+        - String nombreEscuela
+    }
+    class Facultad {
+        - Long idFacultad
+        - String nombreFacultad
+    }
+    class Usuario {
+        - Long idUsuario
+        - String nombre, apellidos
+        - String tipoUsuario
+        - String codigoAlumno
+        - String documento, telefono, email
+        + getNombreCompleto() String
+        + getRolEtiqueta() String
+    }
+}
+
+package "Configuracion" {
+    class AppConfig {
+        + restTemplate() RestTemplate
+    }
+    class SecurityConfig {
+        + securityFilterChain(HttpSecurity) SecurityFilterChain
+    }
+    class WebMvcConfig {
+        + addResourceHandlers(...) void
+    }
+}
+
+ObjetoController --> ObjetoService : consume
+ObjetoController --> CatalogoService : consume
+ObjetoController --> UsuarioService : consume
+ObjetoService --> ApiClient : consume
+CatalogoService --> ApiClient : consume
+UsuarioService --> ApiClient : consume
+
+@enduml

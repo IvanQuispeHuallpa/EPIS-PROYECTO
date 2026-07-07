@@ -1,0 +1,254 @@
+<aside class="sidebar" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="sidebar">
+    <style>
+        /* Sidebar Dropdown Styles */
+        .sidebar-dropdown-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+        }
+        .sidebar-dropdown-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.74);
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 650;
+            padding: 9px 12px;
+            text-align: left;
+            transition: var(--transition);
+            outline: none;
+        }
+        .sidebar-dropdown-btn:hover {
+            background: rgba(212, 175, 55, 0.12);
+            color: var(--upt-gold);
+            transform: translateX(3px);
+        }
+        .sidebar-dropdown-btn.active {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--upt-gold);
+        }
+        .sidebar-dropdown-menu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding-left: 12px;
+            border-left: 1px solid rgba(212, 175, 55, 0.15);
+            margin-left: 18px;
+            margin-top: 2px;
+            margin-bottom: 2px;
+        }
+        .sidebar-dropdown-menu.open {
+            max-height: 400px; /* High enough to show all items */
+        }
+        .sidebar-dropdown-menu a {
+            font-size: 12px !important;
+            padding: 7px 10px !important;
+            font-weight: 600 !important;
+            color: rgba(255, 255, 255, 0.65) !important;
+            border-radius: 4px !important;
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+        }
+        .sidebar-dropdown-menu a:hover {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: var(--upt-white) !important;
+            transform: translateX(2px) !important;
+        }
+        .sidebar-dropdown-menu a.active {
+            background: rgba(212, 175, 55, 0.15) !important;
+            color: var(--upt-gold) !important;
+            font-weight: 700 !important;
+        }
+        .dropdown-arrow {
+            transition: transform 0.25s ease;
+            opacity: 0.8;
+            margin-left: auto;
+        }
+        .sidebar-dropdown-btn.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+    </style>
+
+    <div class="sidebar-brand">
+        <strong>EPIS</strong>
+        <span>ING. SISTEMAS</span>
+    </div>
+    
+    <a th:href="@{/dashboard}">Panel general</a>
+    <a th:href="@{/objetos}">Objetos perdidos</a>
+    
+    <!-- Dropdown container for Tutoría -->
+    <div class="sidebar-dropdown-container" sec:authorize="hasAnyRole('ADMIN','TUTOR','DOCENTE','ALUMNO')">
+        <button type="button" class="sidebar-dropdown-btn" id="tutoria-btn">
+            <span>Tutoria</span>
+            <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16">
+                <path fill="currentColor" d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"/>
+            </svg>
+        </button>
+        <div class="sidebar-dropdown-menu" id="tutoria-menu">
+            <a th:href="@{/tutoria}">Panel Principal</a>
+            
+            <!-- ADMIN & TUTOR options -->
+            <a th:href="@{/tutoria#gestion-seguimiento}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Seguimiento</a>
+            <a th:href="@{/tutoria#gestion-citacion}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Citaciones y Entrevistas</a>
+            <a th:href="@{/tutoria#gestion-justificaciones}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Justificaciones Recibidas</a>
+            <a th:href="@{/tutoria#gestion-charlas}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Charlas y Comunicados</a>
+            
+            <!-- ALUMNO options -->
+            <a th:href="@{/tutoria#mis-notas}" sec:authorize="hasRole('ALUMNO')">Mis Notas</a>
+            <a th:href="@{/tutoria#justificar}" sec:authorize="hasRole('ALUMNO')">Justificar Inasistencia</a>
+            <a th:href="@{/tutoria#mis-justificaciones}" sec:authorize="hasRole('ALUMNO')">Mis Justificaciones</a>
+            
+            <!-- DOCENTE & TUTOR & ADMIN options -->
+            <a th:href="@{/tutoria#calificaciones}" sec:authorize="hasAnyRole('ADMIN','TUTOR','DOCENTE')">Calificaciones</a>
+            
+            <!-- Non-ALUMNO options (Docente, Tutor, Admin) -->
+            <a th:href="@{/tutoria#consulta}" sec:authorize="hasAnyRole('ADMIN','TUTOR','DOCENTE')">Consulta de Notas</a>
+            
+            <!-- SISTA section (fused into Tutoria) -->
+            <hr style="border-color:rgba(255,255,255,.1);margin:8px 0">
+            <span style="font-size:11px;padding:4px 10px;color:rgba(255,255,255,.45);font-weight:600;letter-spacing:.5px">SEGUIMIENTO ACADEMICO</span>
+            <a th:href="@{/tutoria/sista}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Resumen</a>
+            <a th:href="@{/tutoria/sista/estudiantes}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Estudiantes</a>
+            <a th:href="@{/tutoria/sista/docentes}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Docentes</a>
+            <a th:href="@{/tutoria/sista/apoderados}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Apoderados</a>
+            <a th:href="@{/tutoria/sista/intervenciones}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">Intervenciones</a>
+        </div>
+    </div>
+    
+    <a th:href="@{/rsu}" sec:authorize="hasAnyRole('ADMIN','TUTOR')">RSU</a>
+    
+    <div class="nav-spacer"></div>
+    
+    <form th:action="@{/logout}" method="post">
+        <button class="logout-link" type="submit">Cerrar sesion</button>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const path = window.location.pathname;
+            const hash = window.location.hash;
+            
+            const mainLinks = document.querySelectorAll('.sidebar > a');
+            const dropdownBtn = document.getElementById('tutoria-btn');
+            const dropdownMenu = document.getElementById('tutoria-menu');
+            const subLinks = document.querySelectorAll('.sidebar-dropdown-menu a');
+            
+            const clearActiveStates = () => {
+                mainLinks.forEach(l => l.classList.remove('active'));
+                if (dropdownBtn) dropdownBtn.classList.remove('active');
+                subLinks.forEach(l => l.classList.remove('active'));
+            };
+            
+            clearActiveStates();
+            
+            // Highlight main menu links based on current path
+            let isTutoriaActive = false;
+            
+            if (path.startsWith('/tutoria') || path.startsWith('/tutoria/sista')) {
+                isTutoriaActive = true;
+            } else if (path.includes('dashboard') || path === '/') {
+                const link = document.querySelector('.sidebar a[href*="dashboard"]');
+                if (link) link.classList.add('active');
+            } else if (path.includes('objetos')) {
+                const link = document.querySelector('.sidebar a[href*="objetos"]');
+                if (link) link.classList.add('active');
+            } else if (path.includes('rsu')) {
+                const link = document.querySelector('.sidebar a[href*="rsu"]');
+                if (link) link.classList.add('active');
+            }
+            
+            // Handle Tutoría dropdown expand/collapse on load
+            if (isTutoriaActive && dropdownBtn && dropdownMenu) {
+                dropdownBtn.classList.add('active');
+                dropdownBtn.classList.add('open');
+                dropdownMenu.classList.add('open');
+                
+                // Highlight sub-link matching hash
+                let matchedSub = false;
+                subLinks.forEach(link => {
+                    const href = link.getAttribute('href');
+                    if (href && href.includes('#') && hash) {
+                        const linkHash = href.substring(href.indexOf('#'));
+                        if (linkHash === hash) {
+                            link.classList.add('active');
+                            matchedSub = true;
+                        }
+                    }
+                });
+                
+                // If no hash matched, highlight the main /tutoria item (Panel Principal)
+                if (!matchedSub) {
+                    const mainSub = document.querySelector('.sidebar-dropdown-menu a[href="/tutoria"]');
+                    if (mainSub) mainSub.classList.add('active');
+                }
+            }
+            
+            // Handle toggling Tutoría menu manually
+            if (dropdownBtn && dropdownMenu) {
+                dropdownBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = dropdownMenu.classList.contains('open');
+                    if (isOpen) {
+                        dropdownMenu.classList.remove('open');
+                        dropdownBtn.classList.remove('open');
+                    } else {
+                        dropdownMenu.classList.add('open');
+                        dropdownBtn.classList.add('open');
+                    }
+                });
+            }
+            
+            // Autocontraction animation when clicking other main menu options
+            mainLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const href = link.getAttribute('href');
+                    if (href && !href.startsWith('javascript') && href !== '#') {
+                        if (dropdownMenu && dropdownMenu.classList.contains('open') && !href.includes('tutoria')) {
+                            e.preventDefault();
+                            dropdownMenu.classList.remove('open');
+                            dropdownBtn.classList.remove('open');
+                            setTimeout(() => {
+                                window.location.href = href;
+                            }, 220); // transition match
+                        }
+                    }
+                });
+            });
+            
+            // Handle hash change on the same page (/tutoria)
+            window.addEventListener('hashchange', () => {
+                const currentHash = window.location.hash;
+                subLinks.forEach(link => {
+                    link.classList.remove('active');
+                    const href = link.getAttribute('href');
+                    if (href && href.includes('#') && currentHash) {
+                        const linkHash = href.substring(href.indexOf('#'));
+                        if (linkHash === currentHash) {
+                            link.classList.add('active');
+                        }
+                    }
+                });
+                
+                if (!currentHash) {
+                    const mainSub = document.querySelector('.sidebar-dropdown-menu a[href="/tutoria"]');
+                    if (mainSub) mainSub.classList.add('active');
+                }
+            });
+        });
+    </script>
+</aside>
+
+
+

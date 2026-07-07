@@ -1,0 +1,41 @@
+@startuml EPIS_Containers
+!include <C4/C4_Container>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Container - Sistema EPIS
+
+Person(usuario, "Usuario", "Alumno, Docente, Tutor, Administrador")
+Person(admin, "Administrador", "Gestiona usuarios")
+
+System_Boundary(epis, "EPIS System") {
+    Container(monolith, "EPIS Monolith", "Spring Boot 3.3.5, Thymeleaf, JPA/JdbcTemplate", "Portal web principal. Modulos: Tutoria, SISTA, RSU, Dashboard. Puerto 8087")
+    Container(objetos, "Objetos Microservice", "Spring Boot 3.3.5, Thymeleaf, RestTemplate", "UI de Objetos Perdidos embebida via iframe. Puerto 8088. Sin BD.")
+    Container(api_rest, "EPIS Data API", "Spring Boot 3.3.5, JPA, REST", "API de datos: objetos, entregas, catalogos. Puerto 8089 HTTPS")
+    Container(api_usuarios, "Users API", "Spring Boot 3.3.5, JPA, REST", "API de usuarios: CRUD + autenticacion. Puerto 8091 HTTPS")
+    Container(admin_py, "Admin Desktop Python", "Python 3, Tkinter, requests", "App escritorio: gestion de usuarios")
+    Container(admin_java, "Admin Desktop Java", "Java 17, Swing, HttpClient", "App escritorio: gestion de usuarios (plantilla)")
+}
+
+System_Ext(bd, "MySQL Database", "Base de datos unica 'epis'. Puerto 3306")
+System_Ext(email, "SMTP Server", "Correo electronico")
+
+Rel(usuario, monolith, "Navega", "HTTP 8087")
+Rel(usuario, objetos, "Iframe", "HTTP 8088")
+Rel(admin, api_usuarios, "HTTPS/JSON", "8091")
+Rel(admin_py, api_usuarios, "Llamadas REST", "HTTPS 8091")
+Rel(admin_java, api_usuarios, "Llamadas REST", "HTTPS 8091")
+
+Rel(monolith, bd, "JDBC", "3306/tcp")
+Rel(api_rest, bd, "JDBC", "3306/tcp")
+Rel(api_usuarios, bd, "JDBC", "3306/tcp")
+
+Rel(objetos, api_rest, "RestTemplate + X-API-KEY", "HTTPS 8089")
+Rel(objetos, api_usuarios, "RestTemplate + X-API-KEY", "HTTPS 8091")
+
+Rel(monolith, objetos, "Iframe /objetos-embed", "HTTP 8088")
+Rel(monolith, email, "SMTP", "587")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,42 @@
+@startuml APIUsuarios_Components
+!include <C4/C4_Component>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component - Users API (port 8091 HTTPS)
+
+System_Boundary(api_usuarios, "Users API") {
+    Boundary(api_layer, "API Layer") {
+        Component(ctrl, "UsuarioRestController", "RestController", "/api/usuarios/** - CRUD + authenticate")
+    }
+
+    Boundary(business, "Business Layer") {
+        Component(svc, "UsuarioService", "Service", "Validacion, BCrypt, reglas de negocio")
+    }
+
+    Boundary(data, "Data Layer") {
+        Component(usrRepo, "UsuarioRepository", "Repository", "JPA - usuarios")
+        Component(loginRepo, "UsuarioLoginRepository", "Repository", "JPA - usuarios_login")
+    }
+
+    Boundary(security, "Security") {
+        Component(secCfg, "SecurityConfig", "Configuration", "Form login + API Key filter")
+        Component(apiKey, "ApiKeyAuthFilter", "Filter", "X-API-KEY header auth")
+    }
+}
+
+System_Ext(bd, "MySQL", "epis")
+System_Ext(adminPy, "Admin Desktop Python", "Consume API via requests")
+System_Ext(adminJava, "Admin Desktop Java", "Consume API via HttpClient")
+System_Ext(objetos, "Objetos Microservice", "Consume API via RestTemplate")
+
+Rel(adminPy, ctrl, "Llamadas REST", "HTTPS + JSON")
+Rel(adminJava, ctrl, "Llamadas REST", "HTTPS + JSON")
+Rel(objetos, ctrl, "Llamadas REST", "HTTPS + X-API-KEY")
+Rel(ctrl, svc, "consume")
+Rel(svc, usrRepo, "JPA")
+Rel(svc, loginRepo, "JPA")
+
+SHOW_LEGEND()
+@enduml

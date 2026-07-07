@@ -1,0 +1,33 @@
+@startuml AdminDesktopPy_Components
+!include <C4/C4_Component>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component - Admin Desktop Python
+
+Person(admin, "Administrador")
+
+System_Boundary(desktop, "Admin Desktop Python") {
+    Boundary(ui, "UI Layer (Tkinter)") {
+        Component(loginW, "LoginWindow", "tk.Tk", "Pantalla de inicio de sesion")
+        Component(dashboard, "Dashboard", "tk.Tk", "Tabla CRUD con Treeview + toolbar")
+        Component(userForm, "UserForm", "tk.Toplevel", "Formulario modal crear/editar usuario")
+    }
+
+    Boundary(api, "API Layer") {
+        Component(apiClient, "UsuariosApi", "requests.Session wrapper", "authenticate(), list_all(), create(), update(), delete(), toggle_login()")
+    }
+}
+
+System_Ext(apiUsuarios, "Users API", "HTTPS 8091")
+
+Rel(admin, loginW, "Ingresa credenciales")
+Rel(loginW, dashboard, "Abre tras autenticar")
+Rel(dashboard, userForm, "Abre modal")
+Rel(dashboard, apiClient, "llama")
+Rel(userForm, apiClient, "llama")
+Rel(apiClient, apiUsuarios, "HTTPS/JSON", "requests (SSL verify=false)")
+
+SHOW_LEGEND()
+@enduml

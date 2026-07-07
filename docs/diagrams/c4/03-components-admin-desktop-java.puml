@@ -1,0 +1,39 @@
+@startuml AdminDesktopJava_Components
+!include <C4/C4_Component>
+!include <C4/C4_Deployment>
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component - Admin Desktop Java
+
+Person(admin, "Administrador")
+
+System_Boundary(desktop, "Admin Desktop Java") {
+    Boundary(entry, "Entry Point") {
+        Component(main, "Main", "Class", "Punto de entrada, lanza LoginFrame en EDT")
+    }
+
+    Boundary(ui, "UI Layer (Swing)") {
+        Component(loginF, "LoginFrame", "JFrame", "Login con SwingWorker")
+        Component(mainF, "MainFrame", "JFrame", "JTable CRUD + JDialog formulario + SwingWorker")
+    }
+
+    Boundary(model, "Model") {
+        Component(usuario, "Usuario", "record", "Usuario(Long id, String nombre, String apellidos, String email, String tipoUsuario, String documento, String telefono, String codigoAlumno, Boolean activo)")
+    }
+
+    Boundary(api, "API Layer") {
+        Component(apiClient, "UsuariosApiClient", "HttpClient wrapper", "HttpClient nativo + regex JSON + TrustAll SSL")
+    }
+}
+
+System_Ext(apiUsuarios, "Users API", "HTTPS 8091")
+
+Rel(admin, loginF, "Ingresa credenciales")
+Rel(main, loginF, "crea y muestra")
+Rel(loginF, mainF, "navega tras autenticar")
+Rel(mainF, apiClient, "llama via SwingWorker")
+Rel(apiClient, apiUsuarios, "HTTPS/JSON", "java.net.http.HttpClient")
+
+SHOW_LEGEND()
+@enduml

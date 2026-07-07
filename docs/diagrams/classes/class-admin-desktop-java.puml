@@ -1,0 +1,91 @@
+@startuml AdminJava_ClassDiagram
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam classBorderColor #333333
+skinparam classHeaderBackgroundColor #F0F0F0
+hide empty members
+
+title Admin Desktop Java - Diagrama de Clases
+
+package "Entry Point" {
+    class Main {
+        + main(String[]) void
+    }
+}
+
+package "UI (Swing)" {
+    class LoginFrame {
+        - JTextField usernameField
+        - JPasswordField passwordField
+        - UsuariosApiClient api
+        + LoginFrame()
+        + actionPerformed(ActionEvent) void
+        - doLogin()
+        - openMainFrame(Usuario)
+    }
+
+    class MainFrame {
+        - JTable table
+        - DefaultTableModel tableModel
+        - UsuariosApiClient api
+        - Usuario currentUser
+        + MainFrame(api, user)
+        - cargarUsuarios()
+        - nuevoUsuario()
+        - editarUsuario()
+        - eliminarUsuario()
+        - toggleLogin()
+        - showForm(Usuario)
+    }
+}
+
+package "Model" {
+    class Usuario {
+        + Long id
+        + String nombre
+        + String apellidos
+        + String email
+        + String tipoUsuario
+        + String documento
+        + String telefono
+        + String codigoAlumno
+        + Boolean activo
+    }
+}
+
+package "API Client" {
+    class UsuariosApiClient {
+        - HttpClient httpClient
+        - String baseUrl
+        - String apiKey
+        + UsuariosApiClient()
+        + authenticate(String, String) Usuario
+        + listAll() List<Usuario>
+        + getById(Long) Usuario
+        + create(Usuario) Usuario
+        + update(Long, Usuario) Usuario
+        + delete(Long) boolean
+        + toggleLogin(Long) Usuario
+        - parseUsuario(String) Usuario
+        - parseUsuarioList(String) List<Usuario>
+    }
+
+    class "TrustAllManager" as TrustManager {
+        + checkClientTrusted(...) void
+        + checkServerTrusted(...) void
+        + getAcceptedIssuers() X509Certificate[]
+    }
+}
+
+Main --> LoginFrame : crea y muestra
+LoginFrame --> UsuariosApiClient : crea
+LoginFrame --> MainFrame : abre
+LoginFrame --> Usuario : crea
+MainFrame --> UsuariosApiClient : usa
+MainFrame --> Usuario : usa
+UsuariosApiClient --> Usuario : parsea JSON a record
+UsuariosApiClient --> TrustManager : SSL dev
+
+@enduml

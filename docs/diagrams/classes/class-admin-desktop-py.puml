@@ -1,0 +1,71 @@
+@startuml AdminPy_ClassDiagram
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName Consolas
+skinparam defaultFontSize 11
+skinparam classBorderColor #333333
+skinparam classHeaderBackgroundColor #F0F0F0
+hide empty members
+
+title Admin Desktop Python - Diagrama de Clases
+
+package "UI (Tkinter)" {
+    class LoginWindow {
+        - String username
+        - String password
+        - UsuariosApi api
+        + __init__()
+        + run()
+        - login()
+        - open_dashboard(Usuario)
+    }
+
+    class Dashboard {
+        - UsuariosApi api
+        - Usuario current_user
+        - Treeview table
+        + __init__(api, user)
+        - cargar_usuarios()
+        - nuevo_usuario()
+        - editar_usuario()
+        - eliminar_usuario()
+        - toggle_login()
+        - refrescar()
+        - open_form(Usuario)
+    }
+
+    class UserForm {
+        - UsuariosApi api
+        - Dashboard parent
+        - Usuario existing
+        + __init__(parent, api, usuario)
+        - guardar()
+        - validar()
+    }
+}
+
+package "API Client" {
+    class UsuariosApi {
+        - String base_url
+        - String api_key
+        - Session session
+        + __init__()
+        + authenticate(user, pass) Usuario
+        + list_all() List[Usuario]
+        + get_by_id(id) Usuario
+        + create(data) Usuario
+        + update(id, data) Usuario
+        + delete(id) bool
+        + toggle_login(id) bool
+    }
+}
+
+LoginWindow --> UsuariosApi : crea
+LoginWindow --> Dashboard : abre
+
+Dashboard --> UsuariosApi : usa
+Dashboard --> UserForm : abre
+
+UserForm --> UsuariosApi : usa
+
+@enduml
